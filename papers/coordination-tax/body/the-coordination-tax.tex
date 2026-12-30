@@ -22,9 +22,9 @@ test away but give an equivalence bound instead (below).
 \subsection{No fill-time tax at slingshot speed; the coarse-timestep one is an artifact}
 Light-speed lag does not measurably slow the fill of the field. Fig.~\ref{fig:dt} shows why the
 literature intuition says otherwise. Run with the source model's fixed timestep the fill-100\%
-penalty for nearest-star slingshot flight is a median of 26.1\%, positive in all 32 seeds -- a
+penalty for nearest-star slingshot flight is a median of 26.9\%, positive in all 32 seeds -- a
 large, robust-looking tax. It is an artifact of the step. As the timestep is refined the penalty
-holds near 25\% and then falls steeply -- 25.4\%, 22.4\%, 18.6\%, 12.2\% at 2000, 1000, 500, 250
+falls -- 24.5\%, 22.7\%, 15.6\%, 15.3\% at 2000, 1000, 500, 250
 years -- and at the event-driven limit it is a median of 0.2\%, two orders of magnitude below the
 coarse-step value and at the edge of resolution. The coarse step
 had batched many launches into one window so they decided from the same stale snapshot and
@@ -45,16 +45,19 @@ as the perfect-information one (peaks of about 84{,}600 against 91{,}400), becau
 probes. The front advances at the aggregate rate of tens of thousands of probes settling stars, and
 losing a fraction of them to wasted trips lowers that rate only in proportion, damped by a redundancy
 that only deepens as the field, and the population, grow. That is why the \emph{fuel} tax falls with
-system size (Section~\ref{sec:scale}) to about $1.3\%$ here, an order of magnitude below its
+system size (Section~\ref{sec:scale}) to about $11.2\%$ here, roughly half its
 small-field value. The fill-\emph{time} tax does not follow it down. At $\Lambda = 0.2$ it holds near
 four percent through the bulk of the fill -- a median of $4.3\%$ at half-fill, $4.2\%$ at 90\%, and
-$4.3\%$ at 99\% settled -- and then spikes to $10.5\%$ at the very last star, because completing the
+$4.3\%$ at 99\% settled -- and then spikes to $11.1\%$ at the very last star, because completing the
 field waits on light-delayed news crossing the now quarter-million-star span, a tail lag the parallel
-population cannot absorb. So at this scale the small-field ordering is \emph{reversed}: the fill-time
-tax -- a few percent through the fill, $10.5\%$ at completion -- now exceeds the fuel tax of $1.3\%$
-rather than being a fraction of it. The large population dilutes the fuel waste but not the front lag;
-as the field grows the first shrinks while the second does not, so the cost, fuel-dominated on the
-few-thousand-star fields of earlier work, becomes fill-time-inclusive at scale. At low $\Lambda$,
+population cannot absorb. So at this scale the two costs \emph{converge}: the fill-time
+tax -- a few percent through the fill, $11.1\%$ at completion -- now essentially equals the fuel tax
+of $11.2\%$ rather than being a fraction of it. The large population dilutes the fuel waste but not
+the front lag; as the field grows the first shrinks while the second does not, so the cost,
+fuel-dominated on the few-thousand-star fields of earlier work, becomes evenly split at scale. (An
+earlier draft reported the fill-time tax \emph{exceeding} the fuel tax here by roughly eight times.
+That ordering was an artefact of a truncated re-target cap, which suppressed the fuel tax alone; the
+fill-time tax is almost unaffected by the cap, moving only from $10.5\%$ to $11.1\%$.) At low $\Lambda$,
 where few trips are wasted and the front barely lags, both taxes fall back toward zero.
 
 \subsection{The real cost is redundant travel, and it scales as $\Lambda$}
@@ -65,28 +68,28 @@ so the resource the delay moves is journeys, and stale views add wasted ones. To
 that follow it helps to fix the baseline first, because it is not small: even with a perfect,
 instantaneous map the swarm already wastes most of its journeys, since probes independently pick the
 same open star and all but the first arrive to find it taken. At the directed-energy configuration
-($\Lambda = 0.2$, $N = 262{,}144$) that perfect-information waste is a median of about $90\%$ of all
+($\Lambda = 0.2$, $N = 262{,}144$) that perfect-information waste is a median of about $95\%$ of all
 arrivals. The coordination tax is the \emph{extra} waste the delay adds on top of that
 already-wasteful baseline, expressed as a percent of it. Table~\ref{tab:lambda} and
 Fig.~\ref{fig:lambda} give this redundant-travel tax for powered flight swept across the speed axis:
-a median of $0.07\%$ more wasted journeys than perfect information at $\Lambda = 0.01$, rising to
-$1.35\%$ $[1.29, 1.41]$ at $\Lambda = 0.2$, with the confidence interval clear of zero at every speed
+a median of $0.58\%$ more wasted journeys than perfect information at $\Lambda = 0.01$, rising to
+$11.21\%$ $[10.76, 11.51]$ at $\Lambda = 0.2$, with the confidence interval clear of zero at every speed
 and the per-seed spread widening with $\Lambda$ (Fig.~\ref{fig:byseed}). This 128-seed, 262{,}144-star
 ensemble is our canonical configuration for the $\Lambda = 0.2$ tax, the largest field we run. The
 branching, re-target-cap, in-flight-floor, concurrency and timestep sweeps run on the \emph{same}
 $N = 262{,}144$ field (Table~\ref{tab:ensembles}), so the branching base case, for one, reproduces the
-headline ($1.3\%$ at two offspring), while the scale companions of Section~\ref{sec:scale-companions}
-carry each claim one power of two further, to $N = 524{,}288$. Against a $90\%$ baseline, that $1.3\%$ lifts the wasted fraction only from about $90.0\%$ to
-about $90.1\%$ of all journeys, a $v/c$ surcharge on an already-saturated process. (We count wasted arrivals; Fig.~\ref{fig:floor}
+headline ($11.1\%$ at two offspring), while the scale companions of Section~\ref{sec:scale-companions}
+carry each claim one power of two further, to $N = 524{,}288$. Against a $95\%$ baseline, that $11.2\%$ lifts the wasted fraction from about $95.3\%$ to
+about $95.8\%$ of all journeys, a $v/c$ surcharge on an already-saturated process. (We count wasted arrivals; Fig.~\ref{fig:floor}
 instead measures redundant travel in parsecs, and the two track each other because the hops are
 near-uniform in length, so a count ratio and a distance ratio agree.)
 
 These points sit close to the line the collision model predicts, but consistently \emph{below} it,
 by a margin that grows with speed: the raw ratio of wasted trips $p_{\text{lag}}/p_{\text{perfect}}$
-is $1.0007$, $1.0025$, $1.0041$, $1.0074$, $1.0135$ at $\Lambda = 0.01, 0.03, 0.05, 0.1, 0.2$, against
+is $1.0058$, $1.0171$, $1.0275$, $1.0562$, $1.1121$ at $\Lambda = 0.01, 0.03, 0.05, 0.1, 0.2$, against
 $1.010$, $1.030$, $1.050$, $1.100$, $1.200$ predicted by (\ref{eq:tax}) -- so at this scale the tax
-runs far below the ceiling, about a fifteenth of it, the shortfall widening with speed. A
-through-origin fit of tax $= a\,\Lambda$ gives $a = 0.069$ on this $N = 262{,}144$ field, and the
+runs somewhat below the ceiling, a little over half of it, the shortfall widening with speed. A
+through-origin fit of tax $= a\,\Lambda$ gives $a = 0.561$ on this $N = 262{,}144$ field, and the
 128-seed intervals are tight enough to place it resolvably below the derived value of one. So the derivation's $1 + \Lambda$ is an \emph{upper bound}
 on the tax, not an equality: the linear-in-$\Lambda$ \emph{form} holds cleanly -- the ratio tracks
 $1 + \Lambda$ with a fixed proportionality -- but the coefficient sits below one because saturation
@@ -94,9 +97,10 @@ removes waste the delay would otherwise add (a hop already likely to be scooped 
 little room; Section~\ref{sec:clumpy}), together with the non-stationary front (the extra pre-launch
 window $d/c$ falls when the region was less contended than during the flight itself). Both act downward, which is why the residual is a systematic
 shortfall rather than scatter. The coefficient is not a constant of the model but declines with field size,
-because a larger field saturates more: it falls from $a \approx 0.97$ on the few-hundred-star field
-of the clumpy-field sweep (Section~\ref{sec:clumpy}) to $0.069$ here at $N = 262{,}144$, and further
-to $0.040$ on the $N = 524{,}288$ scale companion (Section~\ref{sec:scale-companions}). The same cancellation makes the \emph{form} independent of hop length
+because a larger field saturates more: it falls from $a \approx 1.03$ on the few-thousand-star field
+of the clumpy-field sweep (Section~\ref{sec:clumpy}) to $0.561$ here at $N = 262{,}144$. The
+$N = 524{,}288$ scale companion has not yet been re-measured at a converged cap, so no converged
+value is quoted for it. The same cancellation makes the \emph{form} independent of hop length
 and density (both drop out of (\ref{eq:tax})), which Section~\ref{sec:scale}, the density check, and
 the clumpy-field test (Section~\ref{sec:clumpy}) confirm.
 
@@ -106,8 +110,8 @@ $[-2.8, 3.1]$ spanning zero at $\Lambda = 0.01$, so we do not resolve a fill-tim
 completion-time tail is noisy enough at a quarter-million stars that this is an equivalence bound of a
 few percent rather than the razor-sharp null a smaller, higher-seed field would give. It resolves by
 $\Lambda = 0.05$ ($3.8\%$ $[0.6, 5.8]$), is unambiguous by $\Lambda = 0.1$, and reaches a median of
-$10.5\%$ $[8.9, 13.3]$ at $\Lambda = 0.2$ (Table~\ref{tab:lambda}) -- roughly eight times the $1.35\%$
-fuel tax at the same speed. This is the reversal Section~\ref{sec:mechanism} explains.
+$11.1\%$ $[6.5, 14.5]$ at $\Lambda = 0.2$ (Table~\ref{tab:lambda}) -- essentially equal to the
+$11.21\%$ fuel tax at the same speed. This is the convergence Section~\ref{sec:mechanism} explains.
 
 \begin{table}[!t]
   \centering
@@ -139,9 +143,9 @@ is therefore the parameter most likely to change the answer, so we sweep it from
 offspring per settlement, at $N = 262{,}144$ (Fig.~\ref{fig:branching}). At moderate speed
 ($\Lambda = 0.05$) the tax climbs gently, from about $0.4\%$ at two offspring to $3.5\%$ at sixteen. At
 directed-energy speed ($\Lambda = 0.2$) it grows more steeply and, importantly, does \emph{not}
-saturate: a median of $1.3\%$, $3.7\%$, $4.8\%$, $7.0\%$ and $8.8\%$ at two, three, four, eight
-and sixteen offspring, with the intervals at eight and sixteen disjoint from those below. A sweep that
-stopped at four offspring, seeing the tax climb only to $4.8\%$, could have read the approach as
+saturate: a median of $11.1\%$, $15.4\%$, $16.6\%$, $18.3\%$ and $19.6\%$ at two, three, four, eight
+and sixteen offspring. A sweep that
+stopped at four offspring, seeing the tax climb only to $16.6\%$, could have read the approach as
 levelling; carrying it to eight and sixteen shows it keeps rising, roughly linearly in the logarithm
 of the branching factor, because more offspring make more simultaneous races and the marginal
 collision rate does not level off over the range we can reach. Two consequences follow. First, the
@@ -162,21 +166,23 @@ at $v$ -- it abandons the doomed hop and re-aims from wherever it then is. This 
 mode is the optimistic bound on what any relay protocol can recover, and we measure it directly.
 Because a beacon travelling at $c$ always overtakes a probe travelling at
 $v < c$ before the probe arrives, a listening probe essentially never completes a wasted arrival:
-the count of wasted arrivals falls from about $2.4$ million under decision-site knowledge to zero at
+the count of wasted arrivals falls from about $5.9$ million under decision-site knowledge to zero at
 $\Lambda = 0.2$ (on this $N = 262{,}144$ field). Redundant travel falls too, and below even the
-perfect-information baseline -- from about $4.9$ million pc under the light-speed gate, and $5.2$
-million pc under perfect information, to about $410{,}000$ pc -- because listening in flight also lets a probe bail
+perfect-information baseline -- from about $22.8$ million pc under the light-speed gate, and $22.1$
+million pc under perfect information, to about $6.9$ million pc -- because listening in flight also lets a probe bail
 out of an ``assignment collision'' (two probes independently choosing the same open star) that
-perfect knowledge at the decision site does not prevent. The recovery is not free, and the price is
-larger than it looked at small fields: the mid-flight detours lengthen the fill by about 27\% at
-$\Lambda = 0.2$. So the decision-site tax is an upper bound, not a floor: a swarm that
+perfect knowledge at the decision site does not prevent. The price in fill time
+depends on speed, and not monotonically: the mid-flight detours lengthen the fill by $10.8\%$ $[8.2, 17.9]$ at
+$\Lambda = 0.05$ and $17.6\%$ $[12.7, 23.4]$ at $\Lambda = 0.1$, but by nothing we can resolve at
+$\Lambda = 0.2$ ($-0.5\%$ $[-4.3, 3.8]$). We have no explanation for that shape, so we do not read the
+$\Lambda = 0.2$ value as a free relay. So the decision-site tax is an upper bound, not a floor: a swarm that
 relays in flight can drive completed wasted arrivals to zero and cut redundant travel below even the
-perfect-information baseline, but at a real cost in fill time of order a quarter at scale. This is an information ceiling rather
+perfect-information baseline, though at the lower speeds it pays for that in fill time. This is an information ceiling rather
 than an engineering estimate -- the beacon is idealized as isotropic, unattenuated, and detectable
 the instant its light arrives, so a real relay working against a finite link budget would recover
 less. What it establishes is that the decision-site tax is nowhere near a physical floor: most of it
 is protocol, not physics. What genuinely remains is the partial travel a probe flies toward a doomed
-star before the beacon reaches it, which grows with $\Lambda$ as the probe covers more of the hop
+star before the beacon reaches it, which is largest at $\Lambda = 0.2$, where the probe covers more of the hop
 before the relatively slower news catches up.
 
 \subsection{Does the tax hold at scale?}
@@ -189,20 +195,22 @@ a dynamic spatial index over the unsettled set that skips already-settled space,
 run near-linear in $N$ rather than the quadratic cost that previously capped the sweep at a
 sixteen-fold range. The absolute count of wasted journeys grows with the field, as it must, from a
 median of about 190 extra trips at 256 stars to about 30{,}000 at 262{,}144. As a fraction of the
-perfect-information waste the tax does the opposite, and does so decisively: it holds near 19 to 21\%
-up to about a thousand stars, then falls to $17.1\%$ $[14.7, 18.7]$ at 2{,}048 stars, $14.2\%$
-$[13.2, 16.0]$ at 4{,}096, $11.1\%$ $[9.9, 12.7]$ at 8{,}192, $8.7\%$ $[7.0, 9.3]$ at 16{,}384,
-$5.7\%$ $[5.2, 6.7]$ at 32{,}768, $4.6\%$ $[3.2, 5.0]$ at 65{,}536, $2.1\%$ $[1.8, 3.0]$ at 131{,}072,
-and $1.3\%$ $[1.2, 1.7]$ at 262{,}144. A regression of the median
-tax on $\log_{10} N$ across all eleven sizes gives a slope of $-7.1$ percentage points per decade of
-$N$, with a seeded-bootstrap 95\% interval of $[-7.8, -6.4]$ well clear of zero (the fit and its
+perfect-information waste the tax does the opposite, and does so decisively: it \emph{rises} from $18.2\%$ at eight
+stars to a peak of $21.6\%$ $[21.0, 22.2]$ at 512, then falls: $20.5\%$ at 2{,}048, $19.2\%$ at
+4{,}096, $17.9\%$ at 8{,}192, $16.6\%$ at 16{,}384, $15.0\%$ at 32{,}768, $13.2\%$ at 65{,}536,
+$11.6\%$ at 131{,}072, and $11.2\%$ $[10.8, 11.5]$ at 262{,}144. The curve is therefore not a power
+law and no single slope describes it: fitted over the rising arm ($N \leq 512$) the regression gives
+$+2.11$ percentage points per decade $[+1.24, +2.43]$, an interval clear of zero, and over the
+declining arm ($N \geq 512$) $-4.26$ $[-4.43, -4.09]$ (the fit and its
 interval are computed in the measurement pipeline alongside the per-$N$ medians, so they regenerate
-from source), and the confidence intervals at the ends of the range are separated by an order of
-magnitude. The decline is convex and monotone -- gentle to a thousand stars, then steepening through
+from source), and the confidence intervals at the ends of the range are well
+separated. The decline is convex and monotone -- gentle to a thousand stars, then steepening through
 the mid-range -- so the single slope averages a fall that carries the tax
-from roughly a fifth of the perfect-information waste to about one part in eighty.
+from roughly a fifth of the perfect-information waste to about a ninth.
 
-Is that decline physical, or an artifact of the hard wall of a finite box? Edge stars have fewer
+Is that decline physical, or an artifact of the hard wall of a finite box? (The two controls below were
+measured at a re-target cap of 8 and have not been re-run at the converged cap. Their levels are
+therefore low, and only comparisons within the same cap are meaningful.) Edge stars have fewer
 neighbours and so draw less contention, and the edge fraction falls as $N^{-1/3}$, so in principle
 the fraction could shrink with $N$ for a purely geometric reason. We test it two ways. First, we tag each contested arrival by its target's distance to the nearest wall
 and recompute the tax on interior stars only. That does shift the level up: edge stars carry a lower
@@ -211,7 +219,7 @@ once the field is large enough for the edge fraction to bite. The interior tax r
 $[5.9, 9.3]$ against $5.7\%$ $[5.2, 6.7]$ at 32{,}768 stars, and $2.8\%$ $[2.7, 3.4]$ against
 $1.3\%$ $[1.2, 1.7]$ at 262{,}144 (this masking test runs on the lighter interior-edge sub-ensemble
 of Table~\ref{tab:ensembles}). At the smallest fields, where the edge fraction is largest but the
-tax is high everywhere, the two are within noise of each other. The interior tax declines just as steeply -- a bulk-only slope of $-5.6$
+tax is high everywhere, the two are within noise of each other. At that cap the interior tax declines just as steeply -- a bulk-only slope of $-5.6$
 $[-7.1, -3.6]$ percentage points per decade at the one-nearest-neighbour shell -- so
 the shrinkage is not carried by the edge. The decisive control is a periodic (toroidal) box, which
 removes the boundary altogether: every star then sits in a full neighbourhood. Rerun that way the
@@ -245,10 +253,10 @@ at each level (Fig.~\ref{fig:clumpiness}).
 
 The law's \emph{form} survives -- the tax stays linear in $\Lambda$ throughout -- and it is only the
 \emph{coefficient} that moves, in the safe direction. At the uniform limit the slope is $a =
-0.97$ $[0.89, 1.19]$ on this $N = 500$ field -- the largest coefficient we measure anywhere, and the
-small-field anchor of the size decline of Section~\ref{sec:scale}, along which the coefficient falls
-to $0.73$ $[0.69, 0.78]$ at a power-of-two $N = 4{,}096$ rerun of this same clumpy-field generator and
-on to $0.069$ at the $N = 262{,}144$ headline. (We keep the clumpiness narrative on the historical
+0.97$ $[0.89, 1.19]$ on this $N = 500$ field, consistent with one, and the
+small-field anchor of the size decline of Section~\ref{sec:scale}: a power-of-two $N = 4{,}096$ rerun of
+this same clumpy-field generator still gives $1.03$ $[0.93, 1.08]$, and the coefficient then falls
+to $0.561$ at the $N = 262{,}144$ headline. (We keep the clumpiness narrative on the historical
 $N = 500$ ensemble because its scale companion has no power-of-two rerun.) At $N = 500$ the slope
 stays statistically consistent with one through moderate clustering ($a = 0.90$, $0.86$, $0.88$ at
 $R = 1.03$, $0.97$, $0.78$), and drops resolvably -- the interval disjoint from the uniform one -- only at
@@ -281,7 +289,8 @@ The finite-size sweep (Section~\ref{sec:scale}) settles one question at scale --
 fraction of effort shrinks with $N$ and does not extrapolate flat -- but says nothing about whether
 each fixed-$N$ subsidiary result also survives that reach. The dynamic spatial index that lets the
 finite-size sweep run to 262{,}144 stars also lets the other fixed-$N$ sweeps of
-Table~\ref{tab:ensembles} be repeated there at their precision-target seed count. The picture is uniform. Every result keeps its qualitative shape, and the
+Table~\ref{tab:ensembles} be repeated there at their precision-target seed count. The picture is uniform. Every result keeps its qualitative shape (the companions at $N = 524{,}288$ were measured at a re-target cap
+of 8, so their fuel-tax levels are lower bounds), and the
 redundant-travel tax rescales in step with the finite-size decline; the one exception, the re-target
 cap below, changes a methodological claim rather than a physical one.
 
@@ -290,17 +299,17 @@ past the headline, to $N = 524{,}288$, the same $\Lambda$ ladder returns fuel ta
 $0.19\%$, $0.26\%$, $0.50\%$, and $0.79\%$ at $\Lambda = 0.01, 0.03, 0.05, 0.1, 0.2$; the
 $\Lambda = 0.01$ point is noise-consistent with zero and the rest track linearly, giving a
 through-origin coefficient of $a \approx 0.040$ (in the same fractional units as the $a = 0.97$ at
-$N = 500$), down from $0.069$ at the headline. The decline in $a$ tracks the fuel tax's own
+$N = 500$), down from $0.069$ on the headline field at the same cap of 8. The decline in $a$ tracks the fuel tax's own
 finite-size shrinkage, so the linearity is preserved and only the slope rescales; the collision
 derivation remains the correct first-order description at scale, with the coefficient the quantity
 that carries the size dependence.
 
 \emph{In-flight relay recovers everything (In-flight floor at scale).} At the headline $N = 262{,}144$
 the wasted-arrival count under the ``inflight'' regime is exactly zero at every
-$\Lambda \in \{0.05, 0.1, 0.2\}$ across all 32 seeds -- every one of about 2.36 million wasted
+$\Lambda \in \{0.05, 0.1, 0.2\}$ across all 32 seeds -- every one of about 5.34 million wasted
 arrivals suffered under perfect information disappears when a probe redirects the instant an
 overtaking beacon reaches its current position. Some wasted \emph{travel} remains (probes still burn
-distance before aborting; median wasted travel drops by about 79\% to 95\% versus perfect information
+distance before aborting; median wasted travel drops by about 69\% to 99\% versus perfect information
 across $\Lambda$), but no probe ever completes a journey to an already-claimed star. The
 $N = 524{,}288$ companion confirms it -- still exactly zero completed wasted arrivals -- so the
 light-speed number is an upper bound that a physical relay collapses to zero, and only more firmly as
@@ -340,10 +349,25 @@ independent eight-seed ensemble at the same field agrees, climbing from $0.27\%$
 $\text{cap} = 2$ to $8.60\%$ at $\text{cap} = 32$. So the default cap of 8 is a
 documented \emph{lower bound}, not a converged value: its downward bias is negligible on the small
 fields where the plateau holds and grows with $N$, so the $N = 262{,}144$ headline, which uses
-$\text{cap} = 8$, carries this shortfall directly. Every fuel-tax figure in this paper
-that uses cap 8 should therefore be read as ``at least this much,'' with the shortfall small at small
-$N$ and substantial at scale (the same headline field at $\text{cap} = 32$ reads about $9\%$ rather
-than $1.3\%$ at $\Lambda = 0.2$).
+$\text{cap} = 128$, is measured past that point: caps $128$ and $256$ agree to every printed digit,
+so the headline sweeps are not truncated by the cap. The interior and periodic controls of
+Section~\ref{sec:scale} and the $N = 524{,}288$ companions are still at $\text{cap} = 8$ and are lower bounds. An earlier draft of this work reported
+these figures at $\text{cap} = 8$, which on the headline field recovers only $11.8\%$ of the
+converged tax; those numbers should be read as superseded rather than as lower bounds.
+
+\subsection{Measurement status of the re-target cap}
+\label{sec:cap-status}
+The re-target cap converges at a value that grows with the field, so every figure here is measured at
+$\text{cap} = 128$, past convergence for all $N$ we report. Four sets of numbers in this paper are
+\emph{not} yet re-measured there and are carried over from the earlier $\text{cap} = 8$ ensembles:
+the interior-only and periodic-box edge controls of Section~\ref{sec:scale}; the clumpy-field sweep's
+historical $N = 500$ ensemble (its $N = 4{,}096$ companion \emph{is} converged, and gives a uniform-null
+coefficient of $1.03$ $[0.93, 1.08]$, flat across clumpiness rather than collapsing); and the
+$N = 524{,}288$ scale companion. Each is used here only for a \emph{directional} claim -- that the
+decline survives an edge control, that clumpiness does not break the law, that the trend continues one
+power of two further -- and the cap bias runs the same way in treatment and control, so those
+directions hold. Their absolute percentages, however, understate the converged tax by the same factor
+the headline did, and should not be read against the converged figures elsewhere in this paper.
 
 \subsection{Where the cost falls}
 Table~\ref{tab:regime} places the physical propulsion concepts on the speed axis. The source model's
@@ -351,7 +375,7 @@ powered cruise ($3\times10^{-5}\,c$) is far too slow for any race to matter, and
 gravitational slingshot that motivated this study reaches only $\Lambda \approx 0.01$ before its
 boost self-limits, and pays under a tenth of a percent more wasted journeys -- negligible. The fuel
 tax stays modest even for beamed directed-energy or light-sail propulsion at $0.1$ to $0.2\,c$
-\citep{lubin-2016}, where at this scale it adds about three-quarters of a percent to $1.3\%$ more
+\citep{lubin-2016}, where at this scale it adds about $5.6\%$ to $11.2\%$ more
 wasted journeys than perfect information; the larger cost at directed-energy speed is the fill-time
 lag of Section~\ref{sec:mechanism}. Every case still fills the field to completion: this
 is a property of the model, not a result, since with re-targeting and no loss term the reachable
@@ -407,9 +431,9 @@ shows up as wasted motion, not as an unfilled galaxy.
     $=\Lambda$ appears as an upward curve), powered flight, over the
     128-seed, $N = 262{,}144$ ensemble at the event-driven timestep (both as a percent over perfect
     information; points: medians; bars: bootstrap 95\% confidence
-    intervals). The redundant-travel (fuel) tax runs parallel to but far below the derived ceiling
-    tax $=\Lambda$ (grey line, Eq.~\ref{eq:tax}), a coefficient of $0.069$ at this field; at this
-    scale the fill-time tax exceeds the fuel tax, reaching about $10\%$ at directed-energy speed.}
+    intervals). The redundant-travel (fuel) tax runs parallel to but below the derived ceiling
+    tax $=\Lambda$ (grey line, Eq.~\ref{eq:tax}), a coefficient of $0.561$ at this field; at this
+    scale the fill-time tax matches the fuel tax, both about $11\%$ at directed-energy speed.}
   \label{fig:lambda}
 \end{figure}
 
@@ -443,8 +467,8 @@ shows up as wasted motion, not as an unfilled galaxy.
     in-flight relay, versus $\Lambda$ (medians over 32 seeds with bootstrap 95\% confidence
     intervals, 262{,}144-star field). Listening in flight
     drives completed wasted arrivals to zero and cuts redundant travel below even the
-    perfect-information baseline, recovering the light-lag tax at a substantial cost in fill time
-    (about 27\% at $\Lambda = 0.2$ here).}
+    perfect-information baseline, recovering the light-lag tax at a cost in fill time of $10.8\%$ and $17.6\%$ at
+    $\Lambda = 0.05$ and $0.1$, and none resolvable at $0.2$.}
   \label{fig:floor}
 \end{figure}
 
@@ -452,10 +476,10 @@ shows up as wasted motion, not as an unfilled galaxy.
   \centering
   \includegraphics[width=0.66\linewidth]{fig_fuel_tax_vs_n.pdf}
   \caption{Fuel tax as a percent of the perfect-information waste versus system size (log axis), at
-    $\Lambda = 0.2$ (point: median; shaded band: bootstrap 95\% confidence interval; 8 to 32 seeds
-    per point). Over a 1024-fold range (256 to 262{,}144 stars) the tax holds near 19 to 21\% up to
-    about a thousand stars and then declines steadily to about 1.3\% at 262{,}144; the end intervals
-    are separated by an order of magnitude, so it does not grow with scale but shrinks, which is why
+    $\Lambda = 0.2$ (point: median; shaded band: bootstrap 95\% confidence interval; 128 to 2048 seeds
+    per point). The tax rises to about 21.6\% at 512 stars
+    and then declines steadily to about 11.2\% at 262{,}144; the end intervals
+    of that decline are well separated, so it does not grow with scale but shrinks, which is why
     we make no fixed-percentage extrapolation to galactic size.}
   \label{fig:scale}
 \end{figure}
