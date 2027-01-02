@@ -42,9 +42,7 @@ def sep_thrust_n(power_w: float, isp_s: float, efficiency: float) -> float:
     return 2.0 * efficiency * power_w / v_e
 
 
-def edelbaum_delta_v_m_s(
-    r1_au: float, r2_au: float, plane_change_deg: float = 0.0
-) -> float:
+def edelbaum_delta_v_m_s(r1_au: float, r2_au: float, plane_change_deg: float = 0.0) -> float:
     """Edelbaum circle-to-circle Δv (m/s) for a low-thrust spiral."""
     v1 = circular_orbital_speed_m_s(r1_au)
     v2 = circular_orbital_speed_m_s(r2_au)
@@ -77,11 +75,8 @@ def sep_transfer(
     thrust_n = sep_thrust_n(power_w, isp_s, efficiency)
     accel = thrust_n / wet_mass_kg
 
-    if accel <= 0:
-        # Δv == 0 => no thrust needed, no time; zero-length leg.
-        trip_time_days = 0.0
-    else:
-        trip_time_days = (dv_m_s / accel) / SECONDS_PER_DAY
+    # Δv == 0 => no thrust needed, no time; zero-length leg.
+    trip_time_days = 0.0 if accel <= 0 else (dv_m_s / accel) / SECONDS_PER_DAY
 
     return SepResult(
         propellant_mass_kg=propellant_kg,

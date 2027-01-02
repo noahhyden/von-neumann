@@ -7,7 +7,6 @@ from vn_core.uq import Distribution, Fixed, Uniform
 from subsystems.propellant.propellant import (
     HHV_HYDROGEN_KWH_PER_KG,
     HYDROGEN_MASS_FRACTION_OF_WATER,
-    KORNUTA_FULL_CHAIN_KWH_PER_KG,
     XENON_WORLD_SUPPLY_T_PER_YR,
 )
 

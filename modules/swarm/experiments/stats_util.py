@@ -49,12 +49,16 @@ def _ols_slope(xs: list[float], ys: list[float]) -> float:
     mx = sum(xs) / n
     my = sum(ys) / n
     sxx = sum((x - mx) ** 2 for x in xs)
-    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    sxy = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=False))
     return sxy / sxx if sxx else 0.0
 
 
 def loglog_slope_ci(
-    x_values: list[float], groups: list[list[float]], *, n_resamples: int = 2000, seed: int = 0x5EED1234
+    x_values: list[float],
+    groups: list[list[float]],
+    *,
+    n_resamples: int = 2000,
+    seed: int = 0x5EED1234,
 ) -> tuple[float, float, float]:
     """(slope, lo95, hi95) of a regression of per-group median against ``x_values``."""
     cleaned = [[v for v in g if v is not None] for g in groups]

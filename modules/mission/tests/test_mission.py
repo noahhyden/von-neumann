@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from mission import MissionResult, default_mission_scenario, run_mission
 
 
@@ -28,9 +27,7 @@ def test_baseline_delivers_scenario_power_at_1au(baseline: MissionResult) -> Non
 
 def test_power_split_sums_to_delivered(baseline: MissionResult) -> None:
     # 70/20/10 split of delivered power, exactly.
-    total = (
-        baseline.manufacturing_w + baseline.compute_w + baseline.housekeeping_w
-    )
+    total = baseline.manufacturing_w + baseline.compute_w + baseline.housekeeping_w
     assert total == pytest.approx(baseline.delivered_power_w, rel=1e-9)
     assert baseline.manufacturing_w == pytest.approx(0.70 * baseline.delivered_power_w, rel=1e-9)
 
@@ -45,9 +42,7 @@ def test_baseline_reaches_target_near_earth(baseline: MissionResult) -> None:
 def test_compute_leg_scales_with_efficiency_and_share() -> None:
     # compute FLOPS = compute_W * efficiency; brain-equivalents = FLOPS / 1e18.
     r = run_mission(default_mission_scenario())
-    assert r.compute_flops == pytest.approx(
-        r.compute_w * 1e11, rel=1e-9
-    )
+    assert r.compute_flops == pytest.approx(r.compute_w * 1e11, rel=1e-9)
     assert r.brain_equivalents == pytest.approx(r.compute_flops / 1e18, rel=1e-9)
 
 

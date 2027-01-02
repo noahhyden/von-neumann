@@ -14,9 +14,7 @@ from subsystems.shielding.radenv import (
 KG_PER_G_CM2_PER_M2: float = 10.0
 
 
-def areal_density_from_thickness(
-    thickness_cm: float, material_density_g_cm3: float
-) -> float:
+def areal_density_from_thickness(thickness_cm: float, material_density_g_cm3: float) -> float:
     """Areal density (g/cm^2) of a slab: thickness (cm) x density (g/cm^3)."""
     if thickness_cm < 0:
         raise ValueError("thickness_cm must be non-negative")

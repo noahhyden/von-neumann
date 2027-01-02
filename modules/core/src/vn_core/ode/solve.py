@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from vn_core.ode.common import RHS, ODEResult
 from vn_core.ode.rk45 import integrate_rk45
 
+
 def solve(
     f: RHS,
     y0: Sequence[float],
@@ -27,7 +28,9 @@ def solve(
     if not math.isfinite(t0) or not math.isfinite(t1):
         raise ValueError("t_span endpoints must be finite")
     if t1 < t0:
-        raise ValueError("t_span must be increasing (t1 >= t0); backward integration is out of scope for Phase 1")
+        raise ValueError(
+            "t_span must be increasing (t1 >= t0); backward integration is out of scope for Phase 1"
+        )
     if rtol <= 0 or atol <= 0:
         raise ValueError("rtol and atol must be positive")
     y0 = list(y0)
@@ -67,8 +70,10 @@ def solve(
     )
 
     reached = ts[-1] if ts else t0
-    success = bool(ys) and abs(reached - t1) <= 1e-9 * max(1.0, abs(t1)) and all(
-        math.isfinite(v) for v in ys[-1]
+    success = (
+        bool(ys)
+        and abs(reached - t1) <= 1e-9 * max(1.0, abs(t1))
+        and all(math.isfinite(v) for v in ys[-1])
     )
     if success:
         message = "integration successful"

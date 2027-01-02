@@ -1,13 +1,11 @@
 """comms.distributions: sourced spreads for every REFERENCES.md number."""
 
-import pytest
-
 from subsystems.comms.distributions import (
     K_OPTICAL_MBPS_AU2_DIST,
     R_MAX_DSOC_MBPS_DIST,
 )
 from subsystems.comms.link import K_OPTICAL_MBPS_AU2, R_MAX_DSOC_MBPS
-from vn_core.uq import Uniform, monte_carlo, sobol_total_order
+from vn_core.uq import monte_carlo
 
 
 def test_dsoc_fit_uncertainty_is_the_disagreement_between_anchors():

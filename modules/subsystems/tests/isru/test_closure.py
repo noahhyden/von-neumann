@@ -1,7 +1,6 @@
 """isru closure-ceiling validation: you cannot build from an absent element."""
 
 import pytest
-
 from subsystems.isru.closure import (
     LUNAR_REGOLITH_ELEMENT_WT_PCT,
     Part,

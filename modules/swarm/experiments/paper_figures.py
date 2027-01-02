@@ -3,28 +3,35 @@
 from __future__ import annotations
 
 import json
-import statistics
 from pathlib import Path
 
 import matplotlib as mpl
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import NullLocator
-
 from experiments.stats_util import bootstrap_median_ci
+from matplotlib.ticker import NullLocator
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 OUT_DIR = Path(__file__).resolve().parents[3] / "papers" / "coordination-tax"
 
 COLW = 3.5
 GOLDEN = (5**0.5 - 1) / 2
-mpl.rcParams.update({
-    "font.family": "serif", "mathtext.fontset": "cm",
-    "axes.labelsize": 9, "font.size": 9, "legend.fontsize": 8,
-    "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.titlesize": 9,
-    "lines.linewidth": 1.0, "axes.linewidth": 0.6, "figure.dpi": 150,
-})
+mpl.rcParams.update(
+    {
+        "font.family": "serif",
+        "mathtext.fontset": "cm",
+        "axes.labelsize": 9,
+        "font.size": 9,
+        "legend.fontsize": 8,
+        "xtick.labelsize": 8,
+        "ytick.labelsize": 8,
+        "axes.titlesize": 9,
+        "lines.linewidth": 1.0,
+        "axes.linewidth": 0.6,
+        "figure.dpi": 150,
+    }
+)
 
 
 def load(name: str, p2: bool = False) -> dict:
@@ -32,15 +39,19 @@ def load(name: str, p2: bool = False) -> dict:
     path = RESULTS_DIR / f"{name}.json"
     if not path.exists():
         raise FileNotFoundError(
-            f"missing {path.name}; run `uv run --extra dev python -m experiments.measure {name}` first")
+            f"missing {path.name}; run `uv run --extra dev python -m experiments.measure {name}` first"
+        )
     d = json.loads(path.read_text())
     if p2:
         if "p2" not in d:
             raise FileNotFoundError(
                 f"{path.name} has no p2 companion; run `uv run --extra dev python -O -m "
-                f"experiments.measure --p2 {name}` first")
+                f"experiments.measure --p2 {name}` first"
+            )
         base = {k: v for k, v in d.items() if k != "p2"}
-        base.update(d["p2"])  # overlay p2 config/data/rows/scale_regression over the historical keys
+        base.update(
+            d["p2"]
+        )  # overlay p2 config/data/rows/scale_regression over the historical keys
         return base
     return d
 
@@ -59,7 +70,10 @@ def _pct(treat, base):
 def _err(summ: list[dict]) -> list[list[float]]:
     """Asymmetric error bars (median-to-CI) from a list of summary dicts."""
     med = [s["median"] for s in summ]
-    return [[m - s["ci_lo"] for m, s in zip(med, summ)], [s["ci_hi"] - m for m, s in zip(med, summ)]]
+    return [
+        [m - s["ci_lo"] for m, s in zip(med, summ, strict=False)],
+        [s["ci_hi"] - m for m, s in zip(med, summ, strict=False)],
+    ]
 
 
 def _clean_log_x(ax, xs) -> None:
@@ -70,6 +84,7 @@ def _clean_log_x(ax, xs) -> None:
 
 
 # --------------------------------------------------------------------------------------------
+
 
 def load_converged(name: str) -> dict:
     """Load a ``*_converged`` artifact, normalised to the shape the legacy figure code expects."""
@@ -92,12 +107,41 @@ def fig_fuel_tax_vs_lambda() -> Path:
     # Derived law: the wasted-journey fraction equals Lambda (see the theory subsection), i.e. tax% = 100*Lambda.
     lo, hi = min(lam) * 0.8, max(lam) * 1.15
     grid = [lo * (hi / lo) ** (i / 60.0) for i in range(61)]
-    ax.plot(grid, [100 * g for g in grid], color="0.5", linestyle="-", linewidth=0.9,
-            zorder=1, label=r"derived: tax $=\Lambda$")
-    ax.errorbar(lam, fmed, yerr=_err(fuel), marker="o", markersize=3.5, color="0.0",
-                capsize=2, linewidth=0, elinewidth=1.0, zorder=3, label="fuel (wasted journeys)")
-    ax.errorbar(lam, tmed, yerr=_err(time), marker="s", markersize=3.5, color="0.55",
-                linestyle="--", capsize=2, linewidth=1.0, zorder=2, label="fill time")
+    ax.plot(
+        grid,
+        [100 * g for g in grid],
+        color="0.5",
+        linestyle="-",
+        linewidth=0.9,
+        zorder=1,
+        label=r"derived: tax $=\Lambda$",
+    )
+    ax.errorbar(
+        lam,
+        fmed,
+        yerr=_err(fuel),
+        marker="o",
+        markersize=3.5,
+        color="0.0",
+        capsize=2,
+        linewidth=0,
+        elinewidth=1.0,
+        zorder=3,
+        label="fuel (wasted journeys)",
+    )
+    ax.errorbar(
+        lam,
+        tmed,
+        yerr=_err(time),
+        marker="s",
+        markersize=3.5,
+        color="0.55",
+        linestyle="--",
+        capsize=2,
+        linewidth=1.0,
+        zorder=2,
+        label="fill time",
+    )
     ax.set_xscale("log")
     _clean_log_x(ax, lam)
     ax.set_xlabel(r"probe speed $\Lambda = v/c$")
@@ -113,21 +157,46 @@ def fig_fuel_tax_by_seed() -> Path:
 
     def per_seed_fuel(l):
         rows = d["data"][str(l)]["per_seed"]
-        return [v for v in (_pct(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"]) for r in rows) if v is not None]
+        return [
+            v
+            for v in (
+                _pct(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"]) for r in rows
+            )
+            if v is not None
+        ]
 
     picks = [l for l in (0.01, 0.1, 0.2) if str(l) in d["data"]]
     data = [per_seed_fuel(l) for l in picks]
-    labels = {0.01: r"$\Lambda$=0.01" + "\n(slingshot)", 0.1: r"$\Lambda$=0.1", 0.2: r"$\Lambda$=0.2" + "\n(dir.-energy)"}
+    labels = {
+        0.01: r"$\Lambda$=0.01" + "\n(slingshot)",
+        0.1: r"$\Lambda$=0.1",
+        0.2: r"$\Lambda$=0.2" + "\n(dir.-energy)",
+    }
     fig, ax = plt.subplots(figsize=(COLW, COLW * 0.8))
     pos = list(range(1, len(data) + 1))
-    ax.boxplot(data, positions=pos, widths=0.55, showfliers=False,
-               medianprops={"color": "black", "linewidth": 1.2},
-               boxprops={"linewidth": 0.8}, whiskerprops={"linewidth": 0.8}, capprops={"linewidth": 0.8})
-    for p, ys in zip(pos, data):
+    ax.boxplot(
+        data,
+        positions=pos,
+        widths=0.55,
+        showfliers=False,
+        medianprops={"color": "black", "linewidth": 1.2},
+        boxprops={"linewidth": 0.8},
+        whiskerprops={"linewidth": 0.8},
+        capprops={"linewidth": 0.8},
+    )
+    for p, ys in zip(pos, data, strict=False):
         n = len(ys)
         offs = [(-0.18 + 0.36 * i / (n - 1)) if n > 1 else 0.0 for i in range(n)]
-        ax.plot([p + o for o in offs], ys, linestyle="none", marker="o", markersize=2.0,
-                markerfacecolor="0.35", markeredgecolor="none", alpha=0.55)
+        ax.plot(
+            [p + o for o in offs],
+            ys,
+            linestyle="none",
+            marker="o",
+            markersize=2.0,
+            markerfacecolor="0.35",
+            markeredgecolor="none",
+            alpha=0.55,
+        )
     ax.set_xticks(pos)
     ax.set_xticklabels([labels[l] for l in picks])
     ax.set_ylabel("fuel tax: extra wasted journeys (%)")
@@ -142,13 +211,27 @@ def fig_time_tax_vs_dt() -> Path:
     ev = next(r for r in d["rows"] if r["dt"] is None)
     xs = [r["dt"] for r in rows]
     ys = [r["time_pct"]["median"] for r in rows]
-    ylo = [y - r["time_pct"]["ci_lo"] for y, r in zip(ys, rows)]
-    yhi = [r["time_pct"]["ci_hi"] - y for y, r in zip(ys, rows)]
+    ylo = [y - r["time_pct"]["ci_lo"] for y, r in zip(ys, rows, strict=False)]
+    yhi = [r["time_pct"]["ci_hi"] - y for y, r in zip(ys, rows, strict=False)]
     fig, ax = plt.subplots(figsize=(COLW, COLW * GOLDEN))
-    ax.errorbar(xs, ys, yerr=[ylo, yhi], marker="o", markersize=3.5, color="0.0",
-                capsize=2, elinewidth=0.9, linewidth=1.0)
-    ax.axhline(ev["time_pct"]["median"], color="0.5", linewidth=0.8, linestyle="--",
-               label=f"event (dt$\\to$0): {ev['time_pct']['median']:+.1f}%")
+    ax.errorbar(
+        xs,
+        ys,
+        yerr=[ylo, yhi],
+        marker="o",
+        markersize=3.5,
+        color="0.0",
+        capsize=2,
+        elinewidth=0.9,
+        linewidth=1.0,
+    )
+    ax.axhline(
+        ev["time_pct"]["median"],
+        color="0.5",
+        linewidth=0.8,
+        linestyle="--",
+        label=f"event (dt$\\to$0): {ev['time_pct']['median']:+.1f}%",
+    )
     ax.set_xscale("log")
     _clean_log_x(ax, xs)
     ax.set_xlabel("fixed timestep dt (years)")
@@ -165,11 +248,20 @@ def fig_branching() -> Path:
     lambdas = d["config"]["lambdas"]
     fig, ax = plt.subplots(figsize=(COLW, COLW * 0.8))
     markers = ["o", "s", "^"]
-    for lam, mk, col in zip(lambdas, markers, ["0.0", "0.4", "0.6"]):
+    for lam, mk, col in zip(lambdas, markers, ["0.0", "0.4", "0.6"], strict=False):
         summ = [d["data"][f"lam{lam}_off{o}"]["fuel_pct"] for o in offs]
         med = [s["median"] for s in summ]
-        ax.errorbar(offs, med, yerr=_err(summ), marker=mk, markersize=4, color=col,
-                    capsize=2, linewidth=1.0, label=rf"$\Lambda$={lam}")
+        ax.errorbar(
+            offs,
+            med,
+            yerr=_err(summ),
+            marker=mk,
+            markersize=4,
+            color=col,
+            capsize=2,
+            linewidth=1.0,
+            label=rf"$\Lambda$={lam}",
+        )
     ax.set_xlabel("branching factor (offspring per settlement)")
     ax.set_ylabel("fuel tax: extra wasted journeys (%)")
     ax.set_xticks(offs)
@@ -184,7 +276,11 @@ def fig_floor_bracket() -> Path:
     lambdas = d["config"]["lambdas"]
     modes = ["instant", "lightspeed", "inflight"]
     colors = {"instant": "0.75", "lightspeed": "0.15", "inflight": "0.45"}
-    labels = {"instant": "perfect info", "lightspeed": "decision-site", "inflight": "in-flight relay"}
+    labels = {
+        "instant": "perfect info",
+        "lightspeed": "decision-site",
+        "inflight": "in-flight relay",
+    }
     fig, ax = plt.subplots(figsize=(COLW, COLW * 0.8))
     x = list(range(len(lambdas)))
     w = 0.26
@@ -196,17 +292,35 @@ def fig_floor_bracket() -> Path:
             med = blk["wasted_travel_pc_median"][m]
             seed_vals = [ps["wasted_travel_pc"] for ps in blk["per_seed"][m]]
             _, clo, chi = bootstrap_median_ci(seed_vals)
-            vals.append(med); elo.append(med - clo); ehi.append(chi - med)
-        bar_max = max(bar_max, *[v + e for v, e in zip(vals, ehi)])
-        ax.bar([xi + (j - 1) * w for xi in x], vals, w, color=colors[m], label=labels[m],
-               yerr=[elo, ehi], capsize=2, error_kw={"elinewidth": 0.8})
+            vals.append(med)
+            elo.append(med - clo)
+            ehi.append(chi - med)
+        bar_max = max(bar_max, *[v + e for v, e in zip(vals, ehi, strict=False)])
+        ax.bar(
+            [xi + (j - 1) * w for xi in x],
+            vals,
+            w,
+            color=colors[m],
+            label=labels[m],
+            yerr=[elo, ehi],
+            capsize=2,
+            error_kw={"elinewidth": 0.8},
+        )
     ax.set_xticks(x)
     ax.set_xticklabels([rf"$\Lambda$={l}" for l in lambdas])
     ax.set_ylabel("redundant travel (pc, median)")
     ax.set_ylim(0, bar_max * 1.06)
     # Every bar is tall, so there is no clear interior space: put the legend in one row ABOVE the axes.
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.00), ncol=3, frameon=False, fontsize=7,
-              handlelength=1.1, columnspacing=1.2, handletextpad=0.4)
+    ax.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.00),
+        ncol=3,
+        frameon=False,
+        fontsize=7,
+        handlelength=1.1,
+        columnspacing=1.2,
+        handletextpad=0.4,
+    )
     fig.tight_layout()
     return _save(fig, "fig_floor_bracket.pdf")
 
@@ -219,13 +333,28 @@ def fig_concurrency() -> Path:
         inf = d["data"][mode]["in_flight_median"]
         lo = d["data"][mode].get("in_flight_ci_lo") or [None] * len(cov)
         hi = d["data"][mode].get("in_flight_ci_hi") or [None] * len(cov)
-        pts = [(c, v, l, h) for c, v, l, h in zip(cov, inf, lo, hi) if v is not None]
+        pts = [(c, v, l, h) for c, v, l, h in zip(cov, inf, lo, hi, strict=False) if v is not None]
         cx = [c for c, _, _, _ in pts]
         if all(p[2] is not None for p in pts):
-            ax.fill_between(cx, [p[2] for p in pts], [p[3] for p in pts], color=col, alpha=0.18,
-                            linewidth=0, zorder=1)
-        ax.plot(cx, [v for _, v, _, _ in pts], color=col, linestyle=ls,
-                marker="o", markersize=2.5, label=mode, zorder=2)
+            ax.fill_between(
+                cx,
+                [p[2] for p in pts],
+                [p[3] for p in pts],
+                color=col,
+                alpha=0.18,
+                linewidth=0,
+                zorder=1,
+            )
+        ax.plot(
+            cx,
+            [v for _, v, _, _ in pts],
+            color=col,
+            linestyle=ls,
+            marker="o",
+            markersize=2.5,
+            label=mode,
+            zorder=2,
+        )
     ax.set_xlabel("coverage fraction settled")
     ax.set_ylabel("probes in flight (median)")
     ax.legend(loc="best", frameon=False)
@@ -261,14 +390,36 @@ def fig_fuel_tax_vs_clumpiness() -> Path:
     hi = [d["data"][lb]["slope_ci_hi"] - d["data"][lb]["slope_median"] for lb in levels]
     fig, ax = plt.subplots(figsize=(COLW, COLW * 0.8))
     # Derived law: tax = Lambda, i.e. slope a = 1.
-    ax.axhline(1.0, color="0.5", linestyle="-", linewidth=0.9, zorder=1,
-               label=r"derived: tax $=\Lambda$ ($a=1$)")
-    ax.errorbar(R, a, yerr=[lo, hi], marker="o", markersize=3.5, color="0.0",
-                capsize=2, linewidth=0, elinewidth=1.0, zorder=3)
+    ax.axhline(
+        1.0,
+        color="0.5",
+        linestyle="-",
+        linewidth=0.9,
+        zorder=1,
+        label=r"derived: tax $=\Lambda$ ($a=1$)",
+    )
+    ax.errorbar(
+        R,
+        a,
+        yerr=[lo, hi],
+        marker="o",
+        markersize=3.5,
+        color="0.0",
+        capsize=2,
+        linewidth=0,
+        elinewidth=1.0,
+        zorder=3,
+    )
     # Mark the uniform null (R ~ 1) - the generator's hard correctness check.
-    ax.annotate("uniform", xy=(R[0], a[0] + hi[0]), xytext=(R[0], 1.32),
-                fontsize=7, ha="center", va="bottom",
-                arrowprops=dict(arrowstyle="-", color="0.55", lw=0.6))
+    ax.annotate(
+        "uniform",
+        xy=(R[0], a[0] + hi[0]),
+        xytext=(R[0], 1.32),
+        fontsize=7,
+        ha="center",
+        va="bottom",
+        arrowprops={"arrowstyle": "-", "color": "0.55", "lw": 0.6},
+    )
     ax.set_xlabel(r"clumpiness: Clark-Evans $R$ (clustered $\rightarrow$)")
     ax.set_ylabel(r"fitted slope $a$ of tax $= a\,\Lambda$")
     ax.invert_xaxis()  # R decreases with clustering; put uniform (R~1) at left, clumpy at right

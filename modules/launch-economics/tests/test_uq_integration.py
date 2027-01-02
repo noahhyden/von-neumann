@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from launch_economics.distributions import LAUNCH_COST_STARSHIP_DIST
 from launch_economics.economics import ReplicationLaunchComparison
 from vn_core.uq import (

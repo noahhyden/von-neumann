@@ -1,7 +1,6 @@
 """mission.distributions: re-exports of sibling distributions, plus design choices held Fixed at the scenario level."""
 
 import pytest
-
 from launch_economics.distributions import (
     DELTA_V_SURFACE_TO_LEO_DIST,
     ISP_LOX_RP1_DIST,

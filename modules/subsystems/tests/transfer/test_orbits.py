@@ -1,9 +1,6 @@
 """Impulsive-transfer validation: real transfers, edges, and monotonicity."""
 
-import math
-
 import pytest
-
 from subsystems.transfer.orbits import (
     BODY_SEMI_MAJOR_AXIS_AU,
     BODY_SIDEREAL_PERIOD_DAYS,
@@ -76,9 +73,7 @@ def test_farther_target_costs_more_and_takes_longer():
 
 
 def test_synodic_earth_mars():
-    t = synodic_period_days(
-        BODY_SIDEREAL_PERIOD_DAYS["earth"], BODY_SIDEREAL_PERIOD_DAYS["mars"]
-    )
+    t = synodic_period_days(BODY_SIDEREAL_PERIOD_DAYS["earth"], BODY_SIDEREAL_PERIOD_DAYS["mars"])
     # ~779.9 days (~2.14 yr) between Earth-Mars launch windows.
     assert t == pytest.approx(779.9, rel=1e-3)
 

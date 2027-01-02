@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from subsystems.shielding.radenv import (
     EUROPA_CLIPPER_VAULT_MASS_KG,
     GCR_DOSE_MIN_AREAL_DENSITY_G_CM2,

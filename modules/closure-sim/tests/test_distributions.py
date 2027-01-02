@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from closure_sim.distributions import (
     PART_ENERGY_KWH_PER_KG_DIST,
     SINTERED_REGOLITH_STRENGTH_DIST,

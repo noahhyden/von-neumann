@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
 from swarm import SwarmParams
 from swarm.models import Coordination
-from vn_core.rng import next_float, seed_state
 from swarm.sim import (
     _believes_settled_at,
     _kd_mark_settled,
@@ -14,6 +12,7 @@ from swarm.sim import (
     _nearest_unsettled_at,
     initial_state,
 )
+from vn_core.rng import next_float, seed_state
 
 
 def _brute_nearest(s, px, py, pz, year, coord, exclude):
@@ -98,7 +97,9 @@ def test_nearest_matches_brute_force(n: int, frac: float) -> None:
         for coord in COORDS:
             got = _nearest_unsettled_at(s, px, py, pz, s.year, coord, exclude)
             want = _brute_nearest(s, px, py, pz, s.year, coord, exclude)
-            assert got == want, f"nearest n={n} frac={frac} trial={trial} coord={coord}: {got} != {want}"
+            assert got == want, (
+                f"nearest n={n} frac={frac} trial={trial} coord={coord}: {got} != {want}"
+            )
 
 
 @pytest.mark.parametrize("n", [2, 8, 9, 40, 200])
@@ -124,14 +125,15 @@ def test_k_nearest_matches_brute_force(n: int, frac: float, k: int) -> None:
         for coord in COORDS:
             got = _nearest_k_unsettled_at(s, px, py, pz, s.year, coord, k, exclude)
             want = _brute_k(s, px, py, pz, s.year, coord, k, exclude)
-            assert got == want, f"k-nearest n={n} k={k} frac={frac} trial={trial} coord={coord}: {got} != {want}"
+            assert got == want, (
+                f"k-nearest n={n} k={k} frac={frac} trial={trial} coord={coord}: {got} != {want}"
+            )
 
 
 def test_beacon_in_transit_star_is_returned_not_pruned() -> None:
     # The correctness crux (issue #30): under a light-delayed regime a recently-settled star whose
     s = initial_state(SwarmParams(n_stars=300), seed=42)
     # Settle every star except the origin, all at year 0 (long-ago core) ...
-    rng = seed_state(7)
     for i in range(len(s.xs)):
         if s.settled_year[i] < 0.0:
             s.settled_year[i] = 0.0
@@ -145,6 +147,7 @@ def test_beacon_in_transit_star_is_returned_not_pruned() -> None:
     d = ((s.xs[nearest] - px) ** 2 + (s.ys[nearest] - py) ** 2 + (s.zs[nearest] - pz) ** 2) ** 0.5
     # Its beacon must still be in transit at the query year: settled_year + d/c > year.
     from swarm.models import C_PC_PER_YEAR
+
     s.settled_year[nearest] = 100.0
     _kd_mark_settled(s, nearest)
     s.year = 100.0 + (d / C_PC_PER_YEAR) * 0.5  # halfway through the light-travel time

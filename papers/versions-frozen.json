@@ -1,0 +1,407 @@
+{
+  "importedHead": "5569e5872b808f653c1e498e086d386d77fe56de",
+  "versions": {
+    "coordination-tax": [
+      {
+        "shortSha": "a9e7c21",
+        "sha": "a9e7c214ac35271b8cfbabb2a8f12e312cc9b2f2",
+        "date": "2026-12-30",
+        "subject": "paper: bring the coordination-tax text in line with the converged data",
+        "pdf": "papers/coordination-tax/a9e7c21.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/a9e7c214ac35271b8cfbabb2a8f12e312cc9b2f2/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "831a8d8",
+        "sha": "831a8d8b3573827b0cc6a41b930a11b795f5a892",
+        "date": "2026-12-30",
+        "subject": "paper: sync coordination-tax metadata with the converged abstract and title",
+        "pdf": "papers/coordination-tax/831a8d8.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/831a8d8b3573827b0cc6a41b930a11b795f5a892/papers/coordination-tax",
+        "hasPdf": false
+      },
+      {
+        "shortSha": "b18e7ac",
+        "sha": "b18e7acf8008d3f305bd5e02778846d187a7da22",
+        "date": "2026-11-17",
+        "subject": "paper: reconcile the coordination-tax paper to the converged retarget cap",
+        "pdf": "papers/coordination-tax/b18e7ac.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/b18e7acf8008d3f305bd5e02778846d187a7da22/papers/coordination-tax",
+        "hasPdf": false
+      },
+      {
+        "shortSha": "f8690a4",
+        "sha": "f8690a4e32758543db760cad73adddb6820b3ba8",
+        "date": "2026-11-11",
+        "subject": "papers: cut filler and run-ons from the coordination-tax prose",
+        "pdf": "papers/coordination-tax/f8690a4.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/f8690a4e32758543db760cad73adddb6820b3ba8/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "0de8329",
+        "sha": "0de83290d5de13238a7d422cb5e303529c550408",
+        "date": "2026-11-01",
+        "subject": "chore: cut repo bloat, extend the one-line cap to .mjs/.rs/.sh",
+        "pdf": "papers/coordination-tax/0de8329.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/0de83290d5de13238a7d422cb5e303529c550408/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "50ef98d",
+        "sha": "50ef98d6c9518a41f280b6065001d1a73190db00",
+        "date": "2026-11-01",
+        "subject": "refactor: move the models under modules/, leaving six directories at the root",
+        "pdf": "papers/coordination-tax/50ef98d.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/50ef98d6c9518a41f280b6065001d1a73190db00/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "0e84a39",
+        "sha": "0e84a39b6ec23f77c419fb579c5c458aa493ba4b",
+        "date": "2026-07-21",
+        "subject": "paper(swarm): reconcile the coordination-tax paper to the N=262,144 headline (#91)",
+        "pdf": "papers/coordination-tax/0e84a39.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/0e84a39b6ec23f77c419fb579c5c458aa493ba4b/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "02dbde8",
+        "sha": "02dbde8c65940b50faf042683baaa4cf102297a4",
+        "date": "2026-07-20",
+        "subject": "paper(swarm): retarget-cap p2 companion at the top of the ladder, N=262144 (#89)",
+        "pdf": "papers/coordination-tax/02dbde8.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/02dbde8c65940b50faf042683baaa4cf102297a4/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "4407070",
+        "sha": "44070705e41775cf49480607473de09a96693955",
+        "date": "2026-07-20",
+        "subject": "paper(swarm): run each fixed-N sweep at its 1-min-max N; honest coefficient reframe (#38) (#86)",
+        "pdf": "papers/coordination-tax/4407070.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/44070705e41775cf49480607473de09a96693955/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "c9b01a4",
+        "sha": "c9b01a49a542c23f2d2be7c422b61a5d95435755",
+        "date": "2026-07-20",
+        "subject": "paper(swarm): promote p2 ladder to canonical in coordination-tax (#38) (#84)",
+        "pdf": "papers/coordination-tax/c9b01a4.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/c9b01a49a542c23f2d2be7c422b61a5d95435755/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "c171efb",
+        "sha": "c171efb3ca21faa4f175d2d33784b4a1c7913873",
+        "date": "2026-07-19",
+        "subject": "papers(#8): record Zenodo sandbox DOIs for electronics-wall + coordination-tax (#63)",
+        "pdf": "papers/coordination-tax/c171efb.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/c171efb3ca21faa4f175d2d33784b4a1c7913873/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "c561e65",
+        "sha": "c561e65acb6d39852b0fcfb73f320d1d3143456d",
+        "date": "2026-07-19",
+        "subject": "feat(#27): numba-jitted nearest-unsettled kernel (Part 4) (#61)",
+        "pdf": "papers/coordination-tax/c561e65.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/c561e65acb6d39852b0fcfb73f320d1d3143456d/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "f61b221",
+        "sha": "f61b221217c17baf6f2f3ce81bb724c9d3e689e3",
+        "date": "2026-07-18",
+        "subject": "perf(swarm): N=200,000 scale companions for every fixed-N Table 1 sweep (#36)",
+        "pdf": "papers/coordination-tax/f61b221.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/f61b221217c17baf6f2f3ce81bb724c9d3e689e3/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "db7d237",
+        "sha": "db7d237473f8b204dc57cb6ac29c62ec5aa170ae",
+        "date": "2026-07-13",
+        "subject": "perf(swarm): dynamic k-d tree over the unsettled set to reach 200k (issue #30) (#32)",
+        "pdf": "papers/coordination-tax/db7d237.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/db7d237473f8b204dc57cb6ac29c62ec5aa170ae/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "4703369",
+        "sha": "470336911846a557921b394523f579d9475606c2",
+        "date": "2026-07-11",
+        "subject": "papers(coordination-tax): fix slingshot-speed unit slip + trim abstract to ~250 words (#25)",
+        "pdf": "papers/coordination-tax/4703369.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/470336911846a557921b394523f579d9475606c2/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "e60875d",
+        "sha": "e60875d87a5db0d8f171307b0c17bcce63684cb6",
+        "date": "2026-07-10",
+        "subject": "papers(coordination-tax): apply the missed 512-seed sign counts + reviewer fixes (#22)",
+        "pdf": "papers/coordination-tax/e60875d.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/e60875d87a5db0d8f171307b0c17bcce63684cb6/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "41da698",
+        "sha": "41da698070d2c6f703b8df015bda01468d9c73b0",
+        "date": "2026-07-10",
+        "subject": "papers(coordination-tax): re-run the headline speed sweep at 512 seeds (m5) (#21)",
+        "pdf": "papers/coordination-tax/41da698.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/41da698070d2c6f703b8df015bda01468d9c73b0/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "f85eb5f",
+        "sha": "f85eb5f3c422202ec2675ed87b9ea9b2c94046a8",
+        "date": "2026-07-10",
+        "subject": "papers(coordination-tax): multi-agent scrutiny report and fixes (#18)",
+        "pdf": "papers/coordination-tax/f85eb5f.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/f85eb5f3c422202ec2675ed87b9ea9b2c94046a8/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "a118bcb",
+        "sha": "a118bcb52d1ce00d36a694c83d7cc2de6d42954a",
+        "date": "2026-07-10",
+        "subject": "papers(coordination-tax): address multi-agent scrutiny findings (#17)",
+        "pdf": "papers/coordination-tax/a118bcb.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/a118bcb52d1ce00d36a694c83d7cc2de6d42954a/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "9835695",
+        "sha": "9835695d8ca4597e0d7d1a60f0f561e9c4c575af",
+        "date": "2026-07-10",
+        "subject": "papers(coordination-tax): sync paper.json + papers-index with the revised tex",
+        "pdf": "papers/coordination-tax/9835695.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/9835695d8ca4597e0d7d1a60f0f561e9c4c575af/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "db929cf",
+        "sha": "db929cff200d4ac5810709eed0eca7525c6c51c2",
+        "date": "2026-07-10",
+        "subject": "papers(coordination-tax): address reviewer feedback (clumpy-field test, branching-to-16, relative-tax framing)",
+        "pdf": "papers/coordination-tax/db929cf.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/db929cff200d4ac5810709eed0eca7525c6c51c2/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "36cc19c",
+        "sha": "36cc19c4c66733158e9acef2ccff8bbdbc3603ec",
+        "date": "2026-07-09",
+        "subject": "papers(coordination-tax): convert from IEEEtran to a journal manuscript (article + natbib author-year)",
+        "pdf": "papers/coordination-tax/36cc19c.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/36cc19c4c66733158e9acef2ccff8bbdbc3603ec/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "50b4286",
+        "sha": "50b428614c9c5598a32b4443cbbae45fcd174413",
+        "date": "2026-07-09",
+        "subject": "fix(papers): clean up scuffed log-axis figure ticks and clipped y-labels",
+        "pdf": "papers/coordination-tax/50b4286.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/50b428614c9c5598a32b4443cbbae45fcd174413/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "16b8b24",
+        "sha": "16b8b24621d739c279bf24373b3b8089ae3fb38d",
+        "date": "2026-07-09",
+        "subject": "data+docs: high-seed sweep resolves the scale decline (19% -> 13%, CIs disjoint)",
+        "pdf": "papers/coordination-tax/16b8b24.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/16b8b24621d739c279bf24373b3b8089ae3fb38d/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "13ddf3a",
+        "sha": "13ddf3aff73549ddb2b7a96d40e607c83bfe449c",
+        "date": "2026-07-09",
+        "subject": "docs(papers): round-3 smaller referee points (retarget curve, retarded positions, caveats)",
+        "pdf": "papers/coordination-tax/13ddf3a.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/13ddf3aff73549ddb2b7a96d40e607c83bfe449c/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "0fbccc0",
+        "sha": "0fbccc0577d21dd071c6b85177047af90318515c",
+        "date": "2026-07-09",
+        "subject": "docs(papers): round-3 referee response - derive tax=v/c, cut energy tax, retitle",
+        "pdf": "papers/coordination-tax/0fbccc0.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/0fbccc0577d21dd071c6b85177047af90318515c/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "e83593c",
+        "sha": "e83593cad5a532eb235c2762ca173ed2ed7cdfd5",
+        "date": "2026-07-09",
+        "subject": "docs(papers): tie the design lesson to the measured in-flight-relay floor",
+        "pdf": "papers/coordination-tax/e83593c.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/e83593cad5a532eb235c2762ca173ed2ed7cdfd5/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "4033e26",
+        "sha": "4033e26512aa0f4626afb3bfe6c6076b2a415921",
+        "date": "2026-07-09",
+        "subject": "docs+data: honest scale result (tax does not grow with scale) + finite_size artifact",
+        "pdf": "papers/coordination-tax/4033e26.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/4033e26512aa0f4626afb3bfe6c6076b2a415921/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "a2ecb3b",
+        "sha": "a2ecb3b1b9724d00de65ef16e5490e8b738dcd6a",
+        "date": "2026-07-09",
+        "subject": "docs+data: intro previews energy/branching/floor; commit floor_bracket artifact",
+        "pdf": "papers/coordination-tax/a2ecb3b.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/a2ecb3b1b9724d00de65ef16e5490e8b738dcd6a/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "76b4925",
+        "sha": "76b4925fc885712813b3086b2618a6b2d44981fd",
+        "date": "2026-07-09",
+        "subject": "docs(papers): rewrite Results + abstract around the round-2 findings",
+        "pdf": "papers/coordination-tax/76b4925.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/76b4925fc885712813b3086b2618a6b2d44981fd/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "7217528",
+        "sha": "72175282f38159ed0a5a26b97f7787a87e756bc7",
+        "date": "2026-07-09",
+        "subject": "docs+data(swarm,papers): energy/floor/proper-motion refs, discussion trims, lambda+concurrency artifacts",
+        "pdf": "papers/coordination-tax/7217528.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/72175282f38159ed0a5a26b97f7787a87e756bc7/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "59b27f7",
+        "sha": "59b27f7768c6e0e1ede5c19931f396e79eab7d27",
+        "date": "2026-07-09",
+        "subject": "feat(swarm,papers): rebuild coordination-tax around the resolved-timestep result",
+        "pdf": "papers/coordination-tax/59b27f7.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/59b27f7768c6e0e1ede5c19931f396e79eab7d27/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "d63a9a3",
+        "sha": "d63a9a37959b0ed36569e0e8aa3dd046b88e9e62",
+        "date": "2026-07-09",
+        "subject": "feat(swarm,papers): answer referee report on the coordination-tax paper",
+        "pdf": "papers/coordination-tax/d63a9a3.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/d63a9a37959b0ed36569e0e8aa3dd046b88e9e62/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "5b0d6d5",
+        "sha": "5b0d6d524b9ed7b0ac530d57d1973fcc85ee5963",
+        "date": "2026-07-09",
+        "subject": "feat(papers): rewrite both papers to publication standard, add figures and RULES",
+        "pdf": "papers/coordination-tax/5b0d6d5.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/5b0d6d524b9ed7b0ac530d57d1973fcc85ee5963/papers/coordination-tax",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "a101b02",
+        "sha": "a101b02f1c8914fcf82e9d0302d6553c8e2944a1",
+        "date": "2026-07-08",
+        "subject": "docs(papers): add the coordination-tax IEEE paper (FINDINGS #8)",
+        "pdf": "papers/coordination-tax/a101b02.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/a101b02f1c8914fcf82e9d0302d6553c8e2944a1/papers/coordination-tax",
+        "hasPdf": true
+      }
+    ],
+    "electronics-wall": [
+      {
+        "shortSha": "97715a9",
+        "sha": "97715a9cbe0116d286696ff77f3cacc0a80eab50",
+        "date": "2026-11-11",
+        "subject": "papers: add a draft flag and unpublish spine and electronics-wall",
+        "pdf": "papers/electronics-wall/97715a9.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/97715a9cbe0116d286696ff77f3cacc0a80eab50/papers/electronics-wall",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "c171efb",
+        "sha": "c171efb3ca21faa4f175d2d33784b4a1c7913873",
+        "date": "2026-07-19",
+        "subject": "papers(#8): record Zenodo sandbox DOIs for electronics-wall + coordination-tax (#63)",
+        "pdf": "papers/electronics-wall/c171efb.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/c171efb3ca21faa4f175d2d33784b4a1c7913873/papers/electronics-wall",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "c561e65",
+        "sha": "c561e65acb6d39852b0fcfb73f320d1d3143456d",
+        "date": "2026-07-19",
+        "subject": "feat(#27): numba-jitted nearest-unsettled kernel (Part 4) (#61)",
+        "pdf": "papers/electronics-wall/c561e65.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/c561e65acb6d39852b0fcfb73f320d1d3143456d/papers/electronics-wall",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "5b0d6d5",
+        "sha": "5b0d6d524b9ed7b0ac530d57d1973fcc85ee5963",
+        "date": "2026-07-09",
+        "subject": "feat(papers): rewrite both papers to publication standard, add figures and RULES",
+        "pdf": "papers/electronics-wall/5b0d6d5.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/5b0d6d524b9ed7b0ac530d57d1973fcc85ee5963/papers/electronics-wall",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "4073013",
+        "sha": "40730135b6de4a1768bfee2c67ab0dcbd8fdd324",
+        "date": "2026-07-07",
+        "subject": "attribution: correct author name spelling to Noah Hyden (with accent)",
+        "pdf": "papers/electronics-wall/4073013.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/40730135b6de4a1768bfee2c67ab0dcbd8fdd324/papers/electronics-wall",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "f9aac34",
+        "sha": "f9aac34294d6a8a5a406331cc8dd1f48cfef5805",
+        "date": "2026-07-07",
+        "subject": "credentials: add Noah Hyden's ORCID iD (0009-0003-4523-0467)",
+        "pdf": "papers/electronics-wall/f9aac34.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/f9aac34294d6a8a5a406331cc8dd1f48cfef5805/papers/electronics-wall",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "d1e4c2b",
+        "sha": "d1e4c2b8f0f3df1b12fff227a30ddcad7afce98f",
+        "date": "2026-07-07",
+        "subject": "research infra: papers module (IEEE LaTeX), homepage Papers surface, credentials",
+        "pdf": "papers/electronics-wall/d1e4c2b.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/d1e4c2b8f0f3df1b12fff227a30ddcad7afce98f/papers/electronics-wall",
+        "hasPdf": true
+      }
+    ],
+    "spine": [
+      {
+        "shortSha": "97715a9",
+        "sha": "97715a9cbe0116d286696ff77f3cacc0a80eab50",
+        "date": "2026-11-11",
+        "subject": "papers: add a draft flag and unpublish spine and electronics-wall",
+        "pdf": "papers/spine/97715a9.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/97715a9cbe0116d286696ff77f3cacc0a80eab50/papers/spine",
+        "hasPdf": true
+      },
+      {
+        "shortSha": "ee3006d",
+        "sha": "ee3006d7b25975e9d8ae331c643c3280809615e1",
+        "date": "2026-07-10",
+        "subject": "feat(spine): cross-scale paper + scrutiny-backed reproducibility harness (#19)",
+        "pdf": "papers/spine/ee3006d.pdf",
+        "sourceUrl": "https://github.com/noahhyden/von-neumann/tree/ee3006d7b25975e9d8ae331c643c3280809615e1/papers/spine",
+        "hasPdf": true
+      }
+    ]
+  }
+}

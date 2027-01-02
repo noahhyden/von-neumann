@@ -13,13 +13,17 @@ def test_smooth_function_all_estimators_agree():
 
 
 def test_discontinuous_function_is_caught():
-    r = verify_finding({"a": Uniform(0.0, 1.0)}, lambda s: 1.0 if s["a"] > 0.9 else 0.0, seed=1, rtol=0.02)
+    r = verify_finding(
+        {"a": Uniform(0.0, 1.0)}, lambda s: 1.0 if s["a"] > 0.9 else 0.0, seed=1, rtol=0.02
+    )
     assert not r.agree and not r.pce_trustworthy
     assert abs(r.mc_mean - 0.1) < 0.03 and abs(r.pce_mean - r.mc_mean) > 0.02 * r.mc_mean
 
 
 def test_same_seed_is_identical_and_different_seed_differs():
-    f = lambda s: s["a"] * s["b"]
+    def f(s):
+        return s["a"] * s["b"]
+
     assert verify_finding(_IN, f, seed=7) == verify_finding(_IN, f, seed=7)
     assert verify_finding(_IN, f, seed=7).mc_mean != verify_finding(_IN, f, seed=8).mc_mean
 

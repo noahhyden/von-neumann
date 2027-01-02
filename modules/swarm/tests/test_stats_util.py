@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from experiments.stats_util import bootstrap_median_ci, loglog_slope_ci, sign_test_positive
 
 
@@ -37,7 +36,7 @@ def test_bootstrap_is_deterministic_and_brackets_the_median() -> None:
 
 def test_bootstrap_ci_narrows_with_more_data() -> None:
     # A tight cluster gives a narrow CI; a wide spread gives a wider one (same n).
-    tight, _, _ = (bootstrap_median_ci([50.0] * 16))
+    tight, _, _ = bootstrap_median_ci([50.0] * 16)
     _, lo_w, hi_w = bootstrap_median_ci([float(i) for i in range(16)])
     _, lo_t, hi_t = bootstrap_median_ci([50.0] * 16)
     assert hi_t - lo_t == 0.0  # identical values -> zero-width CI
@@ -68,5 +67,5 @@ def test_sign_test_survives_1024_samples() -> None:
     # 2.0**n overflows the double range at n >= 1024, so the exact-int path is what makes 1024-seed ensembles possible.
     k, n, p = sign_test_positive([1.0] * 1024)
     assert (k, n) == (1024, 1024)
-    assert p == pytest.approx(2.0 ** -1023, rel=1e-12)
+    assert p == pytest.approx(2.0**-1023, rel=1e-12)
     assert sign_test_positive([1.0] * 512 + [-1.0] * 512)[2] == 1.0

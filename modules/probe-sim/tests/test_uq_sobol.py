@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from vn_core.uq.distributions import Fixed, Normal, Uniform
 from vn_core.uq.sobol import sobol_total_order
 
@@ -102,8 +101,7 @@ def test_probe_range_sobol_ranks_efficiency_as_dominant():
     # The realistic probe-sim finding from test_uq_sample: max heliocentric distance for a solar-electric probe.
     def finding(sample):
         return math.sqrt(
-            sample["S0"] * sample["area_m2"] * sample["efficiency"]
-            / sample["required_power_w"]
+            sample["S0"] * sample["area_m2"] * sample["efficiency"] / sample["required_power_w"]
         )
 
     inputs = {
@@ -132,7 +130,7 @@ def test_degenerate_constant_finding_returns_zero_indices():
 def test_sobol_ranking_stable_across_seeds():
     # If the ranking flipped between two seeds at n=1500, it would mean the sample size is too small to trust *any* ordering the module reports.
     inputs = {
-        "big": Uniform(low=-3.0, high=3.0),   # var 3.0
+        "big": Uniform(low=-3.0, high=3.0),  # var 3.0
         "small": Uniform(low=-0.3, high=0.3),  # var 0.03
     }
     finding = lambda s: s["big"] + s["small"]  # noqa: E731

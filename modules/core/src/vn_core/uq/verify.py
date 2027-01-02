@@ -58,11 +58,17 @@ def verify_finding(
     s_pce = tuple(sorted(((k, pce.total_order[k]) for k in active), key=lambda kv: (-kv[1], kv[0])))
     gaps = (_gap(mc, qm), _gap(mc, pce.mean), _gap(qm, pce.mean))
     return VerifyResult(
-        mc_mean=mc, qmc_mean=qm, pce_mean=pce.mean,
-        gap_mc_qmc=gaps[0], gap_mc_pce=gaps[1], gap_qmc_pce=gaps[2],
-        sobol_sampled=s_samp, sobol_pce=s_pce,
+        mc_mean=mc,
+        qmc_mean=qm,
+        pce_mean=pce.mean,
+        gap_mc_qmc=gaps[0],
+        gap_mc_pce=gaps[1],
+        gap_qmc_pce=gaps[2],
+        sobol_sampled=s_samp,
+        sobol_pce=s_pce,
         sobol_max_gap=max((abs(samp[k] - pce.total_order[k]) for k in active), default=0.0),
         sobol_rank_agrees=[k for k, _ in s_samp] == [k for k, _ in s_pce],
-        pce_trustworthy=pce.is_trustworthy(), rtol=rtol,
+        pce_trustworthy=pce.is_trustworthy(),
+        rtol=rtol,
         agree=all(g <= rtol for g in gaps),
     )

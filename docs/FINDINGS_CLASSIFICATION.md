@@ -32,7 +32,7 @@ as **C** (numerics-native) is an intentional call, not a placeholder.
 | 6 | swarm / coordination-tax | Fuel tax ~ Λ = v/c; slope 0.95, ratio 1+Λ | modules/swarm/REFERENCES.md | Powered, N=500, event step | B |
 | 7 | swarm / finite-size-decline | Tax fraction 19.0%->13.1% over N=300..4800 | modules/swarm/REFERENCES.md | Λ=0.2, powered | C |
 | 8 | spine / copy-time-582d | Derived copy time ~582 days | modules/spine/README.md, modules/subsystems/docs/assembly.md | C * M_seed / build_rate | A |
-| 9 | spine / dwell-negligible | Powered dwell ~8e-7 of 2 Myr fill; <1% until copy-time is 15000x nominal | modules/spine/README.md | Powered policy | A/B |
+| 9 | spine / dwell-negligible | Powered dwell slows the 2 Myr fill by ~1.5e-5; <1% until copy-time is a few hundred times nominal | modules/spine/README.md | Powered policy | A/B |
 | 10 | spine / slingshot-dwell-tax | Measured median tax ~0.32% (nearest slingshot) | modules/spine/README.md | 24-seed A/B ensemble | C |
 | 11 | reliability / aurora-plateau | Steady-state settled fraction = 1 - T_l/T_s | modules/subsystems/docs/reliability.md | Carroll-Nellenback 2019 Eq. 32 | A |
 | 12 | reliability / array-derate | ~0.2-0.5%/yr solar-array loss -> ~5% over 17 yr | modules/subsystems/docs/reliability.md | Flight-anchored compounding | A |

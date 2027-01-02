@@ -1,13 +1,7 @@
 """propellant validation: reaction mass, production energy, and propellant closure."""
 
 import pytest
-
 from launch_economics.launch import exhaust_velocity_m_s, propellant_fraction
-
-from subsystems.transfer.low_thrust import edelbaum_delta_v_m_s
-from subsystems.transfer.low_thrust import sep_transfer
-from subsystems.transfer.orbits import BODY_SEMI_MAJOR_AXIS_AU
-
 from subsystems.propellant.propellant import (
     KORNUTA_FULL_CHAIN_KWH_PER_KG,
     LOX_LH2_FROM_WATER,
@@ -21,6 +15,8 @@ from subsystems.propellant.propellant import (
     water_electrolysis_hhv_min_kwh_per_kg,
     xenon_supply_fraction,
 )
+from subsystems.transfer.low_thrust import edelbaum_delta_v_m_s, sep_transfer
+from subsystems.transfer.orbits import BODY_SEMI_MAJOR_AXIS_AU
 
 EARTH = BODY_SEMI_MAJOR_AXIS_AU["earth"]
 MARS = BODY_SEMI_MAJOR_AXIS_AU["mars"]
@@ -33,7 +29,7 @@ def test_water_electrolysis_hhv_floor_is_4_41():
 
 def test_full_chain_costs_more_than_the_thermodynamic_floor():
     # Kornuta's mining-to-liquefaction chain must exceed the electrolysis-only floor.
-    assert KORNUTA_FULL_CHAIN_KWH_PER_KG > water_electrolysis_hhv_min_kwh_per_kg()
+    assert water_electrolysis_hhv_min_kwh_per_kg() < KORNUTA_FULL_CHAIN_KWH_PER_KG
 
 
 def test_reaction_mass_round_trips_launch_economics():
@@ -48,11 +44,10 @@ def test_reaction_mass_round_trips_transfer_sep():
     # transfer.sep_transfer and propellant.reaction_mass share the same Tsiolkovsky.
     dv = edelbaum_delta_v_m_s(EARTH, MARS)
     dry = 1000.0
-    sep = sep_transfer(dv, isp_s=3000.0, dry_mass_kg=dry,
-                       power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6)
-    assert reaction_mass_kg(dv, 3000.0, dry) == pytest.approx(
-        sep.propellant_mass_kg, rel=1e-9
+    sep = sep_transfer(
+        dv, isp_s=3000.0, dry_mass_kg=dry, power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6
     )
+    assert reaction_mass_kg(dv, 3000.0, dry) == pytest.approx(sep.propellant_mass_kg, rel=1e-9)
 
 
 def test_zero_delta_v_needs_no_propellant():

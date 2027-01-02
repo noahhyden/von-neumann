@@ -41,9 +41,7 @@ def _module_dirs(repo_root: Path) -> list[Path]:
 
 
 def _paths(repo_root: Path) -> list[Path]:
-    return sorted(
-        p for d in _module_dirs(repo_root) for p in (d / "runs").glob("*.yaml")
-    )
+    return sorted(p for d in _module_dirs(repo_root) for p in (d / "runs").glob("*.yaml"))
 
 
 def discover(repo_root: Path) -> list[tuple[Path, RunSpec]]:
@@ -62,7 +60,9 @@ def validate_tree(repo_root: Path) -> list[str]:
             problems.append(str(e))
             continue
         if spec.module != p.parent.parent.name:
-            problems.append(f"{p}: module {spec.module!r} does not match directory {p.parent.parent.name!r}")
+            problems.append(
+                f"{p}: module {spec.module!r} does not match directory {p.parent.parent.name!r}"
+            )
         if spec.name in seen:
             problems.append(f"{p}: duplicate name {spec.name!r}, also used by {seen[spec.name]}")
         else:

@@ -1,7 +1,6 @@
 """Step invariants for swarm.sim.step / step_event (issue #48, phase A)."""
 
 import pytest
-
 from swarm import SwarmParams, initial_state, simulate_swarm
 from swarm.models import Probe
 from swarm.sim import _snapshot_invariant_state, _verify_step_invariants, step, step_event
@@ -14,6 +13,7 @@ def _fresh():
 
 
 # --- [inv:sw-year-monotone] year_new >= year_old ---
+
 
 def test_inv_sw_year_monotone_positive():
     state, params = _fresh()
@@ -32,6 +32,7 @@ def test_inv_sw_year_monotone_negative():
 
 # --- [inv:sw-settled-monotone] settled_count monotone ---
 
+
 def test_inv_sw_settled_monotone_positive():
     state, params = _fresh()
     snap = _snapshot_invariant_state(state)
@@ -49,6 +50,7 @@ def test_inv_sw_settled_monotone_negative():
 
 
 # --- [inv:sw-settled-latch] once settled, never unsettled ---
+
 
 def test_inv_sw_settled_latch_positive():
     state, params = _fresh()
@@ -75,6 +77,7 @@ def test_inv_sw_settled_latch_negative():
 
 # --- [inv:sw-front-monotone] front_radius monotone ---
 
+
 def test_inv_sw_front_monotone_positive():
     state, params = _fresh()
     snap = _snapshot_invariant_state(state)
@@ -94,6 +97,7 @@ def test_inv_sw_front_monotone_negative():
 
 # --- [inv:sw-launched-monotone] total_launched monotone ---
 
+
 def test_inv_sw_launched_monotone_positive():
     state, params = _fresh()
     snap = _snapshot_invariant_state(state)
@@ -111,6 +115,7 @@ def test_inv_sw_launched_monotone_negative():
 
 
 # --- [inv:sw-probe-ids-unique] no probe id twice ---
+
 
 def test_inv_sw_probe_ids_unique_positive():
     state, params = _fresh()
@@ -132,6 +137,7 @@ def test_inv_sw_probe_ids_unique_negative():
 
 
 # --- integration: live runs do not trip any invariant ---
+
 
 def test_simulate_swarm_does_not_trip_invariants():
     for stepping in ("fixed", "event"):

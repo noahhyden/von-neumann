@@ -1,23 +1,23 @@
-import pytest
+from pathlib import Path
 
+import pytest
 from closure_sim import Factory, ReplicationParams, Subsystem, electronics_wall
 from closure_sim.scenarios import load_factory
-from pathlib import Path
 
 SCEN = Path(__file__).resolve().parents[1] / "scenarios"
 
 
 def params(**kw) -> ReplicationParams:
-    base = dict(
-        seed_mass_kg=1000.0,
-        local_build_rate_kg_per_day=10.0,
-        vitamin_resupply_mass_kg=5.0,
-        resupply_cadence_days=1.0,
-        available_power_kw=1e6,
-        target_output_kg_per_day=80.0,
-        duration_days=20000,
-        dt_days=1.0,
-    )
+    base = {
+        "seed_mass_kg": 1000.0,
+        "local_build_rate_kg_per_day": 10.0,
+        "vitamin_resupply_mass_kg": 5.0,
+        "resupply_cadence_days": 1.0,
+        "available_power_kw": 1e6,
+        "target_output_kg_per_day": 80.0,
+        "duration_days": 20000,
+        "dt_days": 1.0,
+    }
     base.update(kw)
     return ReplicationParams(**base)
 
@@ -26,11 +26,20 @@ def electronics_factory() -> Factory:
     return Factory(
         name="ew",
         subsystems=[
-            Subsystem(name="frame", mass_kg=600, category="structure",
-                      producible_locally=True, energy_to_produce_kwh_per_kg=2.0),
-            Subsystem(name="chips", mass_kg=400, category="compute",
-                      producible_locally=False,
-                      energy_to_produce_kwh_per_kg=2000.0),
+            Subsystem(
+                name="frame",
+                mass_kg=600,
+                category="structure",
+                producible_locally=True,
+                energy_to_produce_kwh_per_kg=2.0,
+            ),
+            Subsystem(
+                name="chips",
+                mass_kg=400,
+                category="compute",
+                producible_locally=False,
+                energy_to_produce_kwh_per_kg=2000.0,
+            ),
         ],
     )
 
@@ -59,10 +68,8 @@ def test_wall_no_electronics_no_change():
     f = Factory(
         name="noelec",
         subsystems=[
-            Subsystem(name="frame", mass_kg=600, category="structure",
-                      producible_locally=True),
-            Subsystem(name="alloy", mass_kg=400, category="structure",
-                      producible_locally=False),
+            Subsystem(name="frame", mass_kg=600, category="structure", producible_locally=True),
+            Subsystem(name="alloy", mass_kg=400, category="structure", producible_locally=False),
         ],
     )
     rep = electronics_wall(f, params())

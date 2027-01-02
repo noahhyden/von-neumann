@@ -64,10 +64,7 @@ def select_initial_step(
     scale = [atol + abs(y0[i]) * rtol for i in range(len(y0))]
     d0 = _weighted_rms(y0, scale)
     d1 = _weighted_rms(f0, scale)
-    if d0 < 1e-5 or d1 < 1e-5:
-        h0 = 1e-6
-    else:
-        h0 = 0.01 * (d0 / d1)
+    h0 = 1e-06 if d0 < 1e-05 or d1 < 1e-05 else 0.01 * (d0 / d1)
     h0 = min(h0, max_step)
     # One explicit Euler probe to estimate the second derivative's scale.
     y1 = [y0[i] + h0 * f0[i] for i in range(len(y0))]
@@ -89,9 +86,7 @@ def _weighted_rms(v: Sequence[float], scale: Sequence[float]) -> float:
     return math.sqrt(total / n)
 
 
-def output_targets(
-    t0: float, t1: float, t_eval: Sequence[float] | None
-) -> list[float]:
+def output_targets(t0: float, t1: float, t_eval: Sequence[float] | None) -> list[float]:
     """Validate and order requested output times inside (t0, t1]. Empty if None."""
     if t_eval is None:
         return []

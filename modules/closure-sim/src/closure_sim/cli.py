@@ -7,12 +7,13 @@ import math
 import sys
 from pathlib import Path
 
+from vn_core.constants import DAYS_PER_JULIAN_YEAR
+
 from .analysis import ElectronicsWallReport, electronics_wall
 from .closure import ClosureReport, compute_closure
 from .models import Factory, ReplicationParams
 from .replication import Regime, SimResult, simulate
 from .scenarios import load_factory
-from vn_core.constants import DAYS_PER_JULIAN_YEAR
 
 # Plain-language explanation of each growth bottleneck, for non-technical readers.
 REGIME_PLAIN = {
@@ -24,14 +25,18 @@ REGIME_PLAIN = {
 
 def _table(title, headers, rows, right=()):
     """Print a plain ASCII table; columns listed in `right` are right-aligned."""
-    cols = list(zip(headers, *rows))
+    cols = list(zip(headers, *rows, strict=False))
     w = [max(len(c) for c in col) for col in cols]
     rule = "+" + "+".join("-" * (x + 2) for x in w) + "+"
 
     def line(cells):
-        return "| " + " | ".join(
-            c.rjust(w[i]) if i in right else c.ljust(w[i]) for i, c in enumerate(cells)
-        ) + " |"
+        return (
+            "| "
+            + " | ".join(
+                c.rjust(w[i]) if i in right else c.ljust(w[i]) for i, c in enumerate(cells)
+            )
+            + " |"
+        )
 
     if title:
         print(title)
@@ -260,19 +265,29 @@ def _parser() -> argparse.ArgumentParser:
         if sim:
             c.add_argument("--target", type=float, help="Target output kg/day.")
             c.add_argument("--power", type=float, help="Available power kW.")
-            c.add_argument(
-                "--resupply", type=float, help="Vitamin resupply mass kg per cadence."
-            )
+            c.add_argument("--resupply", type=float, help="Vitamin resupply mass kg per cadence.")
             c.add_argument("--cadence", type=float, help="Resupply cadence days.")
             c.add_argument("--duration", type=int, help="Simulation duration days.")
         c.set_defaults(fn=fn)
 
-    cmd("closure", _closure, "How self-sufficient is it? Shows what it can make "
-        "locally vs. ship from Earth.", False)
-    cmd("replicate", _replicate, "How fast could it multiply? Simulates growth "
-        "from one seed over time.", True)
-    cmd("wall", _wall, "What if it made its own chips? Compares shipping "
-        "electronics vs making them.", True)
+    cmd(
+        "closure",
+        _closure,
+        "How self-sufficient is it? Shows what it can make locally vs. ship from Earth.",
+        False,
+    )
+    cmd(
+        "replicate",
+        _replicate,
+        "How fast could it multiply? Simulates growth from one seed over time.",
+        True,
+    )
+    cmd(
+        "wall",
+        _wall,
+        "What if it made its own chips? Compares shipping electronics vs making them.",
+        True,
+    )
     return p
 
 

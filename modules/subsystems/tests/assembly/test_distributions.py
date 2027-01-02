@@ -1,7 +1,5 @@
 """assembly.distributions: sourced spreads for every REFERENCES.md band."""
 
-import pytest
-
 from subsystems.assembly.distributions import (
     LPBF_RATE_DIST,
     TYPICAL_OEE_DIST,
@@ -14,7 +12,7 @@ from subsystems.assembly.rate import (
     WAAM_RATE_KG_PER_H,
     WORLD_CLASS_OEE,
 )
-from vn_core.uq import Uniform, monte_carlo, sobol_total_order
+from vn_core.uq import sobol_total_order
 
 
 def test_deposition_rate_bands_match_source_tuples():

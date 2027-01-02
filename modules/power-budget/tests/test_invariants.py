@@ -1,11 +1,10 @@
 """Postcondition invariants for power_budget (issue #48, phase B)."""
 
 import pytest
-
 from power_budget.budget import PowerBudget, _verify_power_split
 
-
 # --- [inv:pb-split] manufacturing_w + compute_w + housekeeping_w + unallocated_w == total_w ---
+
 
 def test_inv_pb_split_positive():
     pb = PowerBudget(
@@ -47,6 +46,7 @@ def test_inv_pb_split_over_allocation_rejected_at_construction():
 
 class _BadPB:
     """A stand-in that pretends to be a PowerBudget but breaks the partition."""
+
     total_w = 1000.0
     manufacturing_w = 400.0
     compute_w = 400.0

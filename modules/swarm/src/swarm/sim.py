@@ -9,6 +9,7 @@ import os
 from dataclasses import dataclass
 
 import numpy as np
+from vn_core.rng import next_float, seed_state
 
 from swarm.models import (
     C_PC_PER_YEAR,
@@ -21,7 +22,6 @@ from swarm.models import (
     SwarmState,
     SwarmStep,
 )
-from vn_core.rng import next_float, seed_state
 
 
 def _reflect(x: float, L: float) -> float:
@@ -42,7 +42,9 @@ def _normal_pair(rng: int) -> tuple[float, float, int]:
     return r * math.cos(2.0 * math.pi * u2), r * math.sin(2.0 * math.pi * u2), rng
 
 
-def _thomas_positions(params: SwarmParams, rng: int) -> tuple[list[float], list[float], list[float], int]:
+def _thomas_positions(
+    params: SwarmParams, rng: int
+) -> tuple[list[float], list[float], list[float], int]:
     """Thomas (Neyman-Scott) cluster process: ``n_clumps`` centres, stars scattered Gaussian around them."""
     L = params.box_side_pc
     n_clumps = max(1, int(params.n_clumps or 1))
@@ -301,13 +303,15 @@ def _believes_settled(s: SwarmState, frm: int, i: int, params: SwarmParams) -> b
 
 # Module-init: pick the nearest-unsettled backend once at import time (issue #33), preferring Rust, then numba, then pure Python (SWARM_NO_RUST / SWARM_NO_NJIT skip a tier).
 try:
-    from swarm.kd_njit import HAS_NJIT as _HAS_NJIT, nearest_unsettled_njit as _NJIT_KERNEL
+    from swarm.kd_njit import HAS_NJIT as _HAS_NJIT
+    from swarm.kd_njit import nearest_unsettled_njit as _NJIT_KERNEL
 except ImportError:
     _HAS_NJIT = False
     _NJIT_KERNEL = None
 
 try:
     import swarm_rust as _swarm_rust  # type: ignore[import-not-found]
+
     _HAS_RUST = True
     _RUST_KERNEL = _swarm_rust.nearest_unsettled
     # Tier 2: the whole-fill loop (powered, instant/lightspeed/inflight, event stepping); optional and version-guarded against an older crate build.
@@ -331,7 +335,13 @@ _EXCLUDE_SCRATCH = np.zeros(64, dtype=np.int32)  # reused per query to avoid all
 
 
 def _nearest_unsettled_at(
-    s: SwarmState, px: float, py: float, pz: float, year: float, coordination: str, exclude: set[int]
+    s: SwarmState,
+    px: float,
+    py: float,
+    pz: float,
+    year: float,
+    coordination: str,
+    exclude: set[int],
 ) -> int | None:
     """Index of the nearest *believed*-unsettled star to point ``(px,py,pz)`` not in ``exclude``."""
     if _USE_FAST:
@@ -343,16 +353,27 @@ def _nearest_unsettled_at(
             for j, e in enumerate(exclude):
                 _EXCLUDE_SCRATCH[j] = e
         r = _FAST_KERNEL(
-            px, py, pz, year, coordination == "instant",
+            px,
+            py,
+            pz,
+            year,
+            coordination == "instant",
             *s._njit_args,
-            _EXCLUDE_SCRATCH, n_ex,
+            _EXCLUDE_SCRATCH,
+            n_ex,
         )
         return int(r) if r >= 0 else None
     return _nearest_unsettled_at_python(s, px, py, pz, year, coordination, exclude)
 
 
 def _nearest_unsettled_at_python(
-    s: SwarmState, px: float, py: float, pz: float, year: float, coordination: str, exclude: set[int]
+    s: SwarmState,
+    px: float,
+    py: float,
+    pz: float,
+    year: float,
+    coordination: str,
+    exclude: set[int],
 ) -> int | None:
     """Pure-Python fallback (bit-identical reference for the njit path)."""
     xs, ys, zs = s.xs, s.ys, s.zs
@@ -421,7 +442,7 @@ def _nearest_unsettled_at_python(
             a2 = a * a
             b2 = b * b
             dhi2 += a2 if a2 > b2 else b2
-            if tsmax[node] + dhi2 ** 0.5 / c <= year:
+            if tsmax[node] + dhi2**0.5 / c <= year:
                 continue  # whole box believed-settled; skip
         ax = axis[node]
         if ax == -1:
@@ -449,12 +470,23 @@ def _nearest_unsettled_at_python(
     return best if best >= 0 else None
 
 
-def _nearest_unsettled(s: SwarmState, frm: int, exclude: set[int], params: SwarmParams) -> int | None:
-    return _nearest_unsettled_at(s, s.xs[frm], s.ys[frm], s.zs[frm], s.year, params.coordination, exclude)
+def _nearest_unsettled(
+    s: SwarmState, frm: int, exclude: set[int], params: SwarmParams
+) -> int | None:
+    return _nearest_unsettled_at(
+        s, s.xs[frm], s.ys[frm], s.zs[frm], s.year, params.coordination, exclude
+    )
 
 
 def _nearest_k_unsettled_at(
-    s: SwarmState, px: float, py: float, pz: float, year: float, coordination: str, k: int, exclude: set[int]
+    s: SwarmState,
+    px: float,
+    py: float,
+    pz: float,
+    year: float,
+    coordination: str,
+    k: int,
+    exclude: set[int],
 ) -> list[int]:
     """The ``k`` nearest *believed*-unsettled stars to a point (deterministic order by (distance, index))."""
     xs, ys, zs = s.xs, s.ys, s.zs
@@ -521,7 +553,7 @@ def _nearest_k_unsettled_at(
             a2 = a * a
             b2 = b * b
             dhi2 += a2 if a2 > b2 else b2
-            if tsmax[node] + dhi2 ** 0.5 / c <= year:
+            if tsmax[node] + dhi2**0.5 / c <= year:
                 continue
         ax = axis[node]
         if ax == -1:
@@ -554,11 +586,19 @@ def _nearest_k_unsettled_at(
 
 
 def _select_target_at(
-    s: SwarmState, px: float, py: float, pz: float, year: float, params: SwarmParams, exclude: set[int]
+    s: SwarmState,
+    px: float,
+    py: float,
+    pz: float,
+    year: float,
+    params: SwarmParams,
+    exclude: set[int],
 ) -> int | None:
     """Pick the next star per policy from point ``(px,py,pz)``, reading light-delayed belief."""
     if params.policy == "slingshot_maxboost":
-        cand = _nearest_k_unsettled_at(s, px, py, pz, year, params.coordination, params.max_boost_candidates, exclude)
+        cand = _nearest_k_unsettled_at(
+            s, px, py, pz, year, params.coordination, params.max_boost_candidates, exclude
+        )
         if not cand:
             return None
         best = cand[0]
@@ -597,15 +637,21 @@ def _launch_from(s: SwarmState, star: int, params: SwarmParams, incoming_speed: 
         chosen.add(target)
         hop = _dist(s, star, target)
         travel = hop / departing
-        _add_probe(s, params, Probe(
-            id=s.next_probe_id,
-            target=target,
-            arrive_year=s.year + params.settle_time_years + travel,
-            speed_pc_yr=departing,
-            hop_len_pc=hop,
-            from_x=s.xs[star], from_y=s.ys[star], from_z=s.zs[star],
-            launch_year=s.year + params.settle_time_years,
-        ))
+        _add_probe(
+            s,
+            params,
+            Probe(
+                id=s.next_probe_id,
+                target=target,
+                arrive_year=s.year + params.settle_time_years + travel,
+                speed_pc_yr=departing,
+                hop_len_pc=hop,
+                from_x=s.xs[star],
+                from_y=s.ys[star],
+                from_z=s.zs[star],
+                launch_year=s.year + params.settle_time_years,
+            ),
+        )
         s.next_probe_id += 1
         s.total_launched += 1
         # Read-only observability: mean effective launch speed (touches no RNG, no decision).
@@ -688,25 +734,64 @@ def initial_state(params: SwarmParams, *, seed: int) -> SwarmState:
     v_max = params.probe_speed_pc_per_year
     kd = _build_kdtree(xs, ys, zs)  # dynamic nearest-over-the-unsettled-set index (issue #30)
     state = SwarmState(
-        rng=rng, year=0.0, xs=xs_t, ys=ys_t, zs=zs_t, star_speed_pc_yr=star_speed_t,
+        rng=rng,
+        year=0.0,
+        xs=xs_t,
+        ys=ys_t,
+        zs=zs_t,
+        star_speed_pc_yr=star_speed_t,
         settled_year=settled,
-        origin=origin, probes={}, next_probe_id=0, total_launched=0, max_speed_pc_yr=v_max,
-        box_side_pc=L, periodic=params.periodic,
-        settled_count=1, front_radius=0.0,  # origin only; d(origin, origin) = 0 (issue #27)
-        xs_np=xs_np, ys_np=ys_np, zs_np=zs_np,
-        kd_root=kd["root"], kd_axis=kd["axis"], kd_split=kd["split"], kd_lo=kd["lo"], kd_hi=kd["hi"],
-        kd_parent=kd["parent"], kd_bucket_flat=kd["bucket_flat"], kd_bucket_offsets=kd["bucket_offsets"],
-        kd_bxmin=kd["bxmin"], kd_bxmax=kd["bxmax"],
-        kd_bymin=kd["bymin"], kd_bymax=kd["bymax"], kd_bzmin=kd["bzmin"], kd_bzmax=kd["bzmax"],
-        kd_nuns=kd["nuns"], kd_tsmax=kd["tsmax"], star_leaf=kd["star_leaf"],
+        origin=origin,
+        probes={},
+        next_probe_id=0,
+        total_launched=0,
+        max_speed_pc_yr=v_max,
+        box_side_pc=L,
+        periodic=params.periodic,
+        settled_count=1,
+        front_radius=0.0,  # origin only; d(origin, origin) = 0 (issue #27)
+        xs_np=xs_np,
+        ys_np=ys_np,
+        zs_np=zs_np,
+        kd_root=kd["root"],
+        kd_axis=kd["axis"],
+        kd_split=kd["split"],
+        kd_lo=kd["lo"],
+        kd_hi=kd["hi"],
+        kd_parent=kd["parent"],
+        kd_bucket_flat=kd["bucket_flat"],
+        kd_bucket_offsets=kd["bucket_offsets"],
+        kd_bxmin=kd["bxmin"],
+        kd_bxmax=kd["bxmax"],
+        kd_bymin=kd["bymin"],
+        kd_bymax=kd["bymax"],
+        kd_bzmin=kd["bzmin"],
+        kd_bzmax=kd["bzmax"],
+        kd_nuns=kd["nuns"],
+        kd_tsmax=kd["tsmax"],
+        star_leaf=kd["star_leaf"],
     )
     # Cache the njit-arg tuple: 1 attribute lookup + tuple unpack per query instead of ~20 attribute chains (issue #27 speed-up on top of Part 4).
     state._njit_args = (
-        state.xs_np, state.ys_np, state.zs_np, state.settled_year,
-        state.kd_root, state.kd_axis, state.kd_split, state.kd_lo, state.kd_hi,
-        state.kd_bxmin, state.kd_bxmax, state.kd_bymin, state.kd_bymax, state.kd_bzmin, state.kd_bzmax,
-        state.kd_nuns, state.kd_tsmax,
-        state.kd_bucket_flat, state.kd_bucket_offsets,
+        state.xs_np,
+        state.ys_np,
+        state.zs_np,
+        state.settled_year,
+        state.kd_root,
+        state.kd_axis,
+        state.kd_split,
+        state.kd_lo,
+        state.kd_hi,
+        state.kd_bxmin,
+        state.kd_bxmax,
+        state.kd_bymin,
+        state.kd_bymax,
+        state.kd_bzmin,
+        state.kd_bzmax,
+        state.kd_nuns,
+        state.kd_tsmax,
+        state.kd_bucket_flat,
+        state.kd_bucket_offsets,
     )
     _kd_mark_settled(state, origin)  # origin is settled at year 0; fold its aggregates in
     # Seed probes leave the homeworld at powered cruise, taking the homeworld's slingshot.
@@ -755,7 +840,9 @@ def _process_arrivals(state: SwarmState, params: SwarmParams, arrivals: list[Pro
             else:
                 break
         # Inline wall_bin.
-        x = xs[target]; y = ys[target]; z = zs[target]
+        x = xs[target]
+        y = ys[target]
+        z = zs[target]
         wall = x if x < box_side - x else box_side - x
         yy = y if y < box_side - y else box_side - y
         if yy < wall:
@@ -789,7 +876,9 @@ def _process_arrivals(state: SwarmState, params: SwarmParams, arrivals: list[Pro
             if d_origin > front_radius:
                 front_radius = d_origin
                 state.front_radius = d_origin
-            _on_settled(state, params, target)  # inflight: reschedule probes now doomed by this claim
+            _on_settled(
+                state, params, target
+            )  # inflight: reschedule probes now doomed by this claim
             state.settle_hop_sum_pc += hop_len
             state.settle_hop_count += 1
             settle_hop_hist[hb] += 1
@@ -877,7 +966,9 @@ def _process_learns(state: SwarmState, params: SwarmParams, learns: list[Probe])
         px = p.from_x + (tx - p.from_x) * frac
         py = p.from_y + (ty - p.from_y) * frac
         pz = p.from_z + (tz - p.from_z) * frac
-        state.wasted_travel_pc += p.hop_len_pc * frac  # partial redundant travel (not the whole hop)
+        state.wasted_travel_pc += (
+            p.hop_len_pc * frac
+        )  # partial redundant travel (not the whole hop)
         state.midflight_aborts += 1
         if p.retargets >= params.max_retargets:
             continue  # bounce chain exhausted -> retire the probe
@@ -1012,8 +1103,11 @@ def _snapshot(s: SwarmState, n_stars: int) -> SwarmStep:
     # O(1): read the incrementally maintained count + front radius (issue #27), not an O(N) rescan.
     n = s.settled_count
     return SwarmStep(
-        year=s.year, n_settled=n, fraction_settled=n / n_stars,
-        in_flight=len(s.probes), front_radius_pc=s.front_radius,
+        year=s.year,
+        n_settled=n,
+        fraction_settled=n / n_stars,
+        in_flight=len(s.probes),
+        front_radius_pc=s.front_radius,
     )
 
 
@@ -1064,47 +1158,111 @@ def _simulate_swarm_rust(
     if _use_flat_fill(n):
         flat = _RUST_BUILD_FLAT(xs_np, ys_np, zs_np)  # Rust build; returns numpy views
         d = _RUST_FILL_FLAT(
-            xs_np, ys_np, zs_np, origin,
-            flat["xs_p"], flat["ys_p"], flat["zs_p"], flat["star_perm"], flat["star_perm_inv"],
-            flat["axis"], flat["split"],
-            flat["bxmin"], flat["bxmax"], flat["bymin"], flat["bymax"], flat["bzmin"], flat["bzmax"],
-            flat["nuns"], flat["tsmax"],
-            params.coordination == "instant", params.coordination == "inflight", L, params.periodic,
-            params.probe_speed_pc_per_year, params.offspring_per_settlement,
-            params.settle_time_years, params.max_years, params.max_retargets, inv_d_nn,
-            hop_edges, wall_edges,
+            xs_np,
+            ys_np,
+            zs_np,
+            origin,
+            flat["xs_p"],
+            flat["ys_p"],
+            flat["zs_p"],
+            flat["star_perm"],
+            flat["star_perm_inv"],
+            flat["axis"],
+            flat["split"],
+            flat["bxmin"],
+            flat["bxmax"],
+            flat["bymin"],
+            flat["bymax"],
+            flat["bzmin"],
+            flat["bzmax"],
+            flat["nuns"],
+            flat["tsmax"],
+            params.coordination == "instant",
+            params.coordination == "inflight",
+            L,
+            params.periodic,
+            params.probe_speed_pc_per_year,
+            params.offspring_per_settlement,
+            params.settle_time_years,
+            params.max_years,
+            params.max_retargets,
+            inv_d_nn,
+            hop_edges,
+            wall_edges,
         )
     else:
-        kd = _build_kdtree(xs, ys, zs)  # fresh (nuns = subtree sizes, tsmax = -1); Rust marks origin
+        kd = _build_kdtree(
+            xs, ys, zs
+        )  # fresh (nuns = subtree sizes, tsmax = -1); Rust marks origin
         d = _RUST_FILL(
-            xs_np, ys_np, zs_np, origin,
-            kd["root"], kd["axis"], kd["split"], kd["lo"], kd["hi"], kd["parent"],
-            kd["bxmin"], kd["bxmax"], kd["bymin"], kd["bymax"], kd["bzmin"], kd["bzmax"],
-            kd["nuns"], kd["tsmax"], kd["star_leaf"], kd["bucket_flat"], kd["bucket_offsets"],
-            params.coordination == "instant", params.coordination == "inflight", L, params.periodic,
-            params.probe_speed_pc_per_year, params.offspring_per_settlement,
-            params.settle_time_years, params.max_years, params.max_retargets, inv_d_nn,
-            hop_edges, wall_edges,
+            xs_np,
+            ys_np,
+            zs_np,
+            origin,
+            kd["root"],
+            kd["axis"],
+            kd["split"],
+            kd["lo"],
+            kd["hi"],
+            kd["parent"],
+            kd["bxmin"],
+            kd["bxmax"],
+            kd["bymin"],
+            kd["bymax"],
+            kd["bzmin"],
+            kd["bzmax"],
+            kd["nuns"],
+            kd["tsmax"],
+            kd["star_leaf"],
+            kd["bucket_flat"],
+            kd["bucket_offsets"],
+            params.coordination == "instant",
+            params.coordination == "inflight",
+            L,
+            params.periodic,
+            params.probe_speed_pc_per_year,
+            params.offspring_per_settlement,
+            params.settle_time_years,
+            params.max_years,
+            params.max_retargets,
+            inv_d_nn,
+            hop_edges,
+            wall_edges,
         )
     # Single initial snapshot (matches the Python record_steps=False trace: one entry).
-    steps = [SwarmStep(year=0.0, n_settled=1, fraction_settled=1 / n,
-                       in_flight=d["initial_in_flight"], front_radius_pc=0.0)]
+    steps = [
+        SwarmStep(
+            year=0.0,
+            n_settled=1,
+            fraction_settled=1 / n,
+            in_flight=d["initial_in_flight"],
+            front_radius_pc=0.0,
+        )
+    ]
     c2 = C_PC_PER_YEAR * C_PC_PER_YEAR
     return SwarmResult(
         n_stars=n,
         final_settled=d["final_settled"],
         total_probes_launched=d["total_launched"],
-        t50_years=d["t50"], t90_years=d["t90"], t100_years=d["t100"],
-        t25_years=d["t25"], t75_years=d["t75"], t99_years=d["t99"],
+        t50_years=d["t50"],
+        t90_years=d["t90"],
+        t100_years=d["t100"],
+        t25_years=d["t25"],
+        t75_years=d["t75"],
+        t99_years=d["t99"],
         front_radius_pc=d["front_radius_pc"],
         max_probe_speed_km_s=d["max_speed_pc_yr"] / KM_S_TO_PC_YR,
-        policy=params.policy, coordination=params.coordination,
-        total_arrivals=d["total_arrivals"], wasted_arrivals=d["wasted_arrivals"],
-        retarget_count=d["retarget_count"], wasted_travel_pc=d["wasted_travel_pc"],
+        policy=params.policy,
+        coordination=params.coordination,
+        total_arrivals=d["total_arrivals"],
+        wasted_arrivals=d["wasted_arrivals"],
+        retarget_count=d["retarget_count"],
+        wasted_travel_pc=d["wasted_travel_pc"],
         midflight_aborts=d["midflight_aborts"],  # nonzero only under inflight mid-flight relay
         mean_launch_speed_km_s=(
             d["launch_speed_sum_pc_yr"] / d["launch_count"] / KM_S_TO_PC_YR
-            if d["launch_count"] else 0.0
+            if d["launch_count"]
+            else 0.0
         ),
         mean_settle_hop_pc=(
             d["settle_hop_sum_pc"] / d["settle_hop_count"] if d["settle_hop_count"] else 0.0
@@ -1116,11 +1274,13 @@ def _simulate_swarm_rust(
         wasted_energy_c2=0.5 * d["wasted_v2_sum"] / c2,
         mean_settle_speed_km_s=(
             d["settle_v_sum_pc_yr"] / d["settle_hop_count"] / KM_S_TO_PC_YR
-            if d["settle_hop_count"] else 0.0
+            if d["settle_hop_count"]
+            else 0.0
         ),
         mean_wasted_speed_km_s=(
             d["wasted_v_sum_pc_yr"] / d["wasted_hop_count"] / KM_S_TO_PC_YR
-            if d["wasted_hop_count"] else 0.0
+            if d["wasted_hop_count"]
+            else 0.0
         ),
         settle_hop_hist=list(d["settle_hop_hist"]),
         wasted_hop_hist=list(d["wasted_hop_hist"]),
@@ -1150,7 +1310,7 @@ def _simulate_swarm_python(
     steps = [_snapshot(state, n_stars)]
     # t100 is a fragile tail statistic (the last few stars dominate it); we also record
     pcts = (25, 50, 75, 90, 99, 100)
-    thresholds = {p: None for p in pcts}  # type: dict[int, float | None]
+    thresholds = dict.fromkeys(pcts)  # type: dict[int, float | None]
 
     def record_thresholds() -> None:
         frac = state.settled_count / n_stars * 100.0  # O(1): maintained counter (issue #27)
@@ -1201,7 +1361,8 @@ def _simulate_swarm_python(
         midflight_aborts=state.midflight_aborts,
         mean_launch_speed_km_s=(
             state.launch_speed_sum_pc_yr / state.launch_count / KM_S_TO_PC_YR
-            if state.launch_count else 0.0
+            if state.launch_count
+            else 0.0
         ),
         mean_settle_hop_pc=(
             state.settle_hop_sum_pc / state.settle_hop_count if state.settle_hop_count else 0.0
@@ -1214,11 +1375,13 @@ def _simulate_swarm_python(
         wasted_energy_c2=0.5 * state.wasted_v2_sum / (C_PC_PER_YEAR * C_PC_PER_YEAR),
         mean_settle_speed_km_s=(
             state.settle_v_sum_pc_yr / state.settle_hop_count / KM_S_TO_PC_YR
-            if state.settle_hop_count else 0.0
+            if state.settle_hop_count
+            else 0.0
         ),
         mean_wasted_speed_km_s=(
             state.wasted_v_sum_pc_yr / state.wasted_hop_count / KM_S_TO_PC_YR
-            if state.wasted_hop_count else 0.0
+            if state.wasted_hop_count
+            else 0.0
         ),
         settle_hop_hist=list(state.settle_hop_hist),
         wasted_hop_hist=list(state.wasted_hop_hist),

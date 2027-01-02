@@ -5,9 +5,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 # Categories treated as "electronics" for the electronics-wall analysis.
-ELECTRONICS_CATEGORIES: frozenset[str] = frozenset(
-    {"compute", "electronics", "semiconductor"}
-)
+ELECTRONICS_CATEGORIES: frozenset[str] = frozenset({"compute", "electronics", "semiconductor"})
 
 
 class Subsystem(BaseModel):

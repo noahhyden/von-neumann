@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from subsystems.comms.link import (
     K_OPTICAL_MBPS_AU2,
     R_MAX_DSOC_MBPS,
@@ -37,12 +36,8 @@ def test_inverse_square_law_from_the_ratio():
 
 def test_power_limited_branch_reproduces_anchors():
     # With adopted k=56, the model reproduces both DSOC points within a few percent.
-    assert data_rate_at(1.506, k_mbps_au2=56.0, r_max_mbps=1e9) == pytest.approx(
-        25.0, rel=0.02
-    )
-    assert data_rate_at(2.582, k_mbps_au2=56.0, r_max_mbps=1e9) == pytest.approx(
-        8.3, rel=0.02
-    )
+    assert data_rate_at(1.506, k_mbps_au2=56.0, r_max_mbps=1e9) == pytest.approx(25.0, rel=0.02)
+    assert data_rate_at(2.582, k_mbps_au2=56.0, r_max_mbps=1e9) == pytest.approx(8.3, rel=0.02)
 
 
 def test_rate_limited_clamp_near_earth():
@@ -92,9 +87,7 @@ def test_data_return_wall_backlog_grows():
     assert r.return_rate_bits_per_s == pytest.approx((56.0 / 25.0) * 1e6, rel=1e-9)
     assert r.backlog_bits > 0
     # Backlog is generation minus what the link could carry.
-    assert r.backlog_bits == pytest.approx(
-        r.generated_bits - r.returned_bits, rel=1e-12
-    )
+    assert r.backlog_bits == pytest.approx(r.generated_bits - r.returned_bits, rel=1e-12)
     # Over twice the duration, the backlog doubles (unbounded growth).
     r2 = return_backlog(gen_bps, 5.0, 2 * day, k_mbps_au2=56.0, r_max_mbps=267.0)
     assert r2.backlog_bits == pytest.approx(2 * r.backlog_bits, rel=1e-12)

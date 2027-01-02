@@ -1,11 +1,10 @@
 """Postcondition invariants for thermal (issue #48, phase B)."""
 
 import pytest
-
 from subsystems.thermal.thermal import RadiatorResult, size_radiator
 
-
 # --- [inv:th-radiator] flux > 0, area >= 0, mass >= 0 ---
+
 
 def test_inv_th_radiator_positive():
     r = size_radiator(heat_w=1000.0, temp_k=300.0)

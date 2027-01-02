@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.uq import Uniform, sobol_total_order, uq_and_gsa
 
 PI = math.pi

@@ -9,10 +9,9 @@ from closure_sim.replication import simulate
 from multi_probe.fleet import params_from_factory, time_to_build_one_copy_days
 from swarm.models import SwarmParams
 from swarm.sim import simulate_swarm
-
-from spine.scenario import SpineScenario
 from vn_core.constants import DAYS_PER_JULIAN_YEAR  # noqa: F401
 
+from spine.scenario import SpineScenario
 
 
 @dataclass

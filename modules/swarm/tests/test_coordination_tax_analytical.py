@@ -2,17 +2,18 @@
 
 import math
 
-import pytest
-
 from swarm import SwarmParams, simulate_swarm
 
 
 def _paired_ratio(lambda_v: float, n_stars: int, seeds: list[int]) -> float:
     """Mean(waste_ls) / mean(waste_inst) over the given seed set. Powered, event stepping."""
-    common = dict(
-        n_stars=n_stars, probe_speed_c=lambda_v, policy="powered",
-        stepping="event", offspring_per_settlement=2,
-    )
+    common = {
+        "n_stars": n_stars,
+        "probe_speed_c": lambda_v,
+        "policy": "powered",
+        "stepping": "event",
+        "offspring_per_settlement": 2,
+    }
     inst_waste = []
     ls_waste = []
     for seed in seeds:
@@ -40,9 +41,7 @@ def test_ratio_grows_with_lambda():
     seeds = list(range(16))
     r_low = _paired_ratio(0.05, n_stars=200, seeds=seeds)
     r_high = _paired_ratio(0.2, n_stars=200, seeds=seeds)
-    assert r_high > r_low, (
-        f"expected ratio(Λ=0.2)={r_high} > ratio(Λ=0.05)={r_low}"
-    )
+    assert r_high > r_low, f"expected ratio(Λ=0.2)={r_high} > ratio(Λ=0.05)={r_low}"
 
 
 def test_ratio_is_deterministic():

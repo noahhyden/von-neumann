@@ -6,7 +6,6 @@ from vn_core.uq import Distribution, LogUniform, Uniform
 
 from closure_sim.structures import SINTERED_REGOLITH_STRENGTH_BAND_MPA
 
-
 # Per-part manufacturing energy ranges (kWh/kg), from the REFERENCES.md table.
 PART_ENERGY_KWH_PER_KG_DIST: dict[str, Distribution] = {
     # metals / structure: recycled -> primary steel

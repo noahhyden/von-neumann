@@ -3,18 +3,16 @@
 import math
 
 import pytest
-
 from subsystems.power_source.power_source import (
     FISSION_SPECIFIC_POWER_W_PER_KG,
-    SOLAR_SPECIFIC_POWER_1AU_W_PER_KG,
     choose_source,
     crossover_distance_au,
     solar_specific_power_at,
     source_mass_kg,
 )
 
-
 # ---------- (3) matches sqrt(sp_solar / sp_nuclear) ----------
+
 
 def test_crossover_matches_closed_form():
     sp_solar = 100.0
@@ -25,6 +23,7 @@ def test_crossover_matches_closed_form():
 
 # ---------- P cancels: crossover is invariant under total-power rescaling ----------
 
+
 @pytest.mark.parametrize("power_we", [1.0, 100.0, 1_000.0, 100_000.0])
 def test_crossover_independent_of_power(power_we):
     d_cross = crossover_distance_au()
@@ -34,6 +33,7 @@ def test_crossover_independent_of_power(power_we):
 
 
 # ---------- Inside crossover, solar is lighter; outside, nuclear is ----------
+
 
 def test_solar_lighter_inside_crossover():
     d_cross = crossover_distance_au()
@@ -53,6 +53,7 @@ def test_nuclear_lighter_outside_crossover():
 
 # ---------- choose_source flips at the crossover ----------
 
+
 def test_choose_source_consistent_with_crossover():
     d_cross = crossover_distance_au()
     assert choose_source(distance_au=d_cross * 0.5, power_we=10_000.0) == "solar"
@@ -60,6 +61,7 @@ def test_choose_source_consistent_with_crossover():
 
 
 # ---------- Default numerical crossover in the sourced 4-5 AU band ----------
+
 
 def test_default_crossover_in_the_sourced_band():
     d_cross = crossover_distance_au()

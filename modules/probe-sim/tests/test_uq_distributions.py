@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from vn_core.uq.distributions import (
     Fixed,
     LogNormal,
@@ -33,7 +32,7 @@ def test_uniform_is_monotonic():
     d = Uniform(low=-1.0, high=1.0)
     us = [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.999]
     xs = [d.quantile(u) for u in us]
-    assert all(a < b for a, b in zip(xs, xs[1:]))
+    assert all(a < b for a, b in zip(xs, xs[1:], strict=False))
 
 
 def test_uniform_rejects_degenerate_range():

@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.ode import solve
 
 try:
@@ -37,7 +36,9 @@ def test_harmonic_oscillator_matches_closed_form():
 def test_logistic_matches_closed_form():
     """dy/dt = r y (1 - y/K) has y(t) = K / (1 + ((K-y0)/y0) e^-rt)."""
     r_rate, k, y0 = 0.7, 10.0, 0.5
-    res = solve(lambda t, y: [r_rate * y[0] * (1 - y[0] / k)], [y0], (0.0, 20.0), rtol=1e-9, atol=1e-12)
+    res = solve(
+        lambda t, y: [r_rate * y[0] * (1 - y[0] / k)], [y0], (0.0, 20.0), rtol=1e-9, atol=1e-12
+    )
     exact = k / (1 + ((k - y0) / y0) * math.exp(-r_rate * 20.0))
     assert res.success
     assert abs(res.y_final[0] - exact) < 1e-6
@@ -48,7 +49,9 @@ def test_logistic_matches_closed_form():
 
 def _fixed_step_error(h: float) -> float:
     """Global error of a ~fixed-step rk45 run on y'=y over [0,1] (exact e)."""
-    r = solve(lambda t, y: [y[0]], [1.0], (0.0, 1.0), rtol=1e30, atol=1e30, first_step=h, max_step=h)
+    r = solve(
+        lambda t, y: [y[0]], [1.0], (0.0, 1.0), rtol=1e30, atol=1e30, first_step=h, max_step=h
+    )
     return abs(r.y_final[0] - math.e)
 
 
@@ -140,9 +143,11 @@ def test_repeated_runs_are_byte_identical():
 
 
 def test_t_eval_lands_exactly_on_requested_times():
-    r = solve(lambda t, y: [-y[0]], [1.0], (0.0, 3.0), t_eval=[0.5, 1.0, 2.0, 3.0], rtol=1e-9, atol=1e-12)
+    r = solve(
+        lambda t, y: [-y[0]], [1.0], (0.0, 3.0), t_eval=[0.5, 1.0, 2.0, 3.0], rtol=1e-9, atol=1e-12
+    )
     assert r.t == (0.0, 0.5, 1.0, 2.0, 3.0)
-    for tv, (yv,) in zip(r.t, r.y):
+    for tv, (yv,) in zip(r.t, r.y, strict=False):
         assert abs(yv - math.exp(-tv)) < 1e-7
 
 
@@ -190,4 +195,3 @@ def test_stiff_scalar_tracks_truth():
     r = solve(f, [1.0], (0.0, 5.0), rtol=1e-5, atol=1e-8)
     assert r.success
     assert abs(r.y_final[0] - math.cos(5.0)) < 1e-4
-

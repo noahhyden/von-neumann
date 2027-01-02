@@ -61,7 +61,17 @@ def _env_for(spec: RunSpec) -> dict[str, str]:
 def build_command(spec: RunSpec, repo_root: Path) -> list[str]:
     """argv for the child; -O goes here, so no re-exec of the CLI is ever needed."""
     py = ["python", "-O"] if spec.runtime.optimize else ["python"]
-    return ["uv", "run", "--extra", "dev", *py, "-c", _BOOTSTRAP, str(repo_root), spec.model_dump_json()]
+    return [
+        "uv",
+        "run",
+        "--extra",
+        "dev",
+        *py,
+        "-c",
+        _BOOTSTRAP,
+        str(repo_root),
+        spec.model_dump_json(),
+    ]
 
 
 def module_dir(repo_root: Path, module: str) -> Path:
@@ -75,7 +85,9 @@ def execute(spec: RunSpec, repo_root: Path, progress: Progress) -> int:
     load.assert_clean_env()
     env = {**os.environ, **_env_for(spec)}
     try:
-        return subprocess.run(build_command(spec, repo_root), cwd=module_dir(repo_root, spec.module), env=env).returncode
+        return subprocess.run(
+            build_command(spec, repo_root), cwd=module_dir(repo_root, spec.module), env=env
+        ).returncode
     except (OSError, KeyboardInterrupt) as e:
         print(f"vn-run: spec {spec.name!r} failed to launch: {e!r}", file=sys.stderr)
         return 1

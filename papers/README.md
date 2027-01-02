@@ -128,7 +128,7 @@ to show a per-paper "Versions" list.
 
 Rendered history is kept out of git on an **orphan `paper-pdfs` branch** (binaries out
 of the main tree, and - unlike a GitHub Release - it never triggers the repo-level
-Zenodo webhook). The deploy (`pages.yml`) archives each freshly built PDF there at
+Zenodo webhook). The deploy (`von-neumann-deploy.yml`) archives each freshly built PDF there at
 `<slug>/<shortSha>.pdf` (immutable: an already-archived version is never rewritten or
 recompiled), then assembles every archived PDF into the site at
 `/papers/<slug>/<shortSha>.pdf`. A version with no archived PDF links its frozen source
@@ -177,7 +177,7 @@ license defaults to the repo's research-prose license (CC BY-NC-ND 4.0); set
   - The LaTeX abstract must equal `paper.json.abstract` after folding markup, "N percent" / "N\%", and the thin-space `{,}` (`200{,}000` vs `200,000`).
   - The Zenodo DOI (issue #8) is written back to `paper.json`; production beats sandbox, and a sandbox-only DOI is shown flagged "(sandbox)".
 - **gen-tex.mjs** `<slug>`: only creates missing files, never overwrites `main.tex` or `body/<section>.tex`.
-- **gen-versions.mjs**: a version is every commit touching `papers/<slug>/` (issue #7). The output `papers-versions.ts` is gitignored and built every time because its newest entry holds the current commit's own SHA, which would contradict the `git diff --exit-code frontend/src/papers-index.ts` gate in `ci.yml` if committed.
+- **gen-versions.mjs**: a version is every commit touching `papers/<slug>/` (issue #7). Versions from before the move into this repo come from `versions-frozen.json`, because the import rewrote commit ids and the archived PDFs are named after the old ones; never edit or regenerate that file. The output `papers-versions.ts` is gitignored and built every time because its newest entry holds the current commit's own SHA, which would contradict the `git diff --exit-code frontend/src/papers-index.ts` gate in `von-neumann-ci.yml` if committed.
   - Git runs from the repo root; log fields are `--date=short` (YYYY-MM-DD, matching the site), full sha, short sha, subject.
   - `archivedPdfs` lists `<slug>/<shortSha>.pdf` on the `paper-pdfs` orphan branch via `git ls-tree`, trying `origin/paper-pdfs` (CI), then `paper-pdfs` (local); `PAPER_PDFS_REF` overrides. If none resolves (shallow clone, no branch yet) the set is empty and each version falls back to a link to its frozen source on GitHub, so it can run before CI assembles the archive.
 - **zenodo-publish.mjs** (issue #8): the repo's one concept DOI `10.5281/zenodo.21249296` ([`CITATION.cff`](../CITATION.cff)) comes from the GitHub-Zenodo integration, which archives the whole monorepo and cannot scope to a subdirectory. This script drives the REST API instead (<https://developers.zenodo.org>), one deposition per paper.
@@ -185,7 +185,7 @@ license defaults to the repo's research-prose license (CC BY-NC-ND 4.0); set
   - API fields used: `actions/newversion` -> `links.latest_draft`, `actions/publish`, `conceptrecid`/`conceptdoi`. Bearer auth with scopes `deposit:write` + `deposit:actions`.
   - `ZENODO_BASE` picks the environment (`sandbox.zenodo.org/api` by default); state keys are `zenodo_sandbox_*` vs `zenodo_*` so sandbox never pollutes production.
   - `node --test papers/scripts/zenodo-publish.test.mjs` checks the network-free metadata core against `paper.json`.
-- **backfill-paper-pdfs.sh**: one-time manual seed of `paper-pdfs` with PDFs of historical versions (not in CI; `pages.yml` archives new ones). It is the only place old LaTeX is recompiled, best-effort, because old LaTeX against old module state is brittle; a failed version is logged and falls back to the source link. Needs git, node (>=22.6), uv, latexmk and IEEEtran (`texlive-publishers`), and push access to origin.
+- **backfill-paper-pdfs.sh**: one-time manual seed of `paper-pdfs` with PDFs of historical versions (not in CI; `von-neumann-deploy.yml` archives new ones). It is the only place old LaTeX is recompiled, best-effort, because old LaTeX against old module state is brittle; a failed version is logged and falls back to the source link. Needs git, node (>=22.6), uv, latexmk and IEEEtran (`texlive-publishers`), and push access to origin.
 
 ```bash
 papers/scripts/backfill-paper-pdfs.sh                       # all papers, all versions

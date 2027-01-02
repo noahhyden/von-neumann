@@ -1,11 +1,10 @@
 """Postcondition invariants for transfer.HohmannResult (issue #48, phase B)."""
 
 import pytest
-
 from subsystems.transfer.orbits import HohmannResult, hohmann_transfer
 
-
 # --- [inv:tr-hohmann] dv_total >= 0, matches |dv1|+|dv2|; transfer_time_days > 0 ---
+
 
 def test_inv_tr_hohmann_positive():
     r = hohmann_transfer(r1_au=1.0, r2_au=1.5)

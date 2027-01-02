@@ -1,7 +1,6 @@
 """structures decision: the k=1.0 regression and the parameter-vs-module verdict."""
 
 import pytest
-
 from closure_sim.closure import compute_closure
 from closure_sim.models import Factory, Subsystem
 from closure_sim.structures import (
@@ -48,8 +47,10 @@ def test_k_equals_one_reproduces_closure_sim_exactly():
     baseline = compute_closure(f).closure_ratio
     assert baseline == pytest.approx(0.9)  # 900 local / 1000 total
     penalised = closure_with_structural_penalty(
-        local_structural_kg=f.local_mass_kg, other_local_kg=0.0,
-        vitamin_kg=f.vitamin_mass_kg, k=1.0,
+        local_structural_kg=f.local_mass_kg,
+        other_local_kg=0.0,
+        vitamin_kg=f.vitamin_mass_kg,
+        k=1.0,
     )
     assert penalised == pytest.approx(baseline, rel=1e-12)
 

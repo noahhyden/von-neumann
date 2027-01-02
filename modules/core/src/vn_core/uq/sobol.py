@@ -90,7 +90,7 @@ def _saltelli_evaluate(
     a_u, b_u = _ab_matrices(sampler, n, k, seed)
 
     def push(u_row: list[float]) -> dict[str, float]:
-        return {name: inputs[name].quantile(u) for name, u in zip(names, u_row)}
+        return {name: inputs[name].quantile(u) for name, u in zip(names, u_row, strict=False)}
 
     y_a = [finding(push(row)) for row in a_u]
     y_b = [finding(push(row)) for row in b_u]
@@ -201,9 +201,7 @@ def _second_order_indices(
     return second, second_ci
 
 
-def _sobol_from_evals(
-    ev: _SaltelliEvals, *, bootstrap: int = 0, seed: int = 0
-) -> SobolResult:
+def _sobol_from_evals(ev: _SaltelliEvals, *, bootstrap: int = 0, seed: int = 0) -> SobolResult:
     """First- and total-order Sobol indices (with CIs) from a Saltelli design."""
     k = len(ev.names)
     # Union variance from A and B evaluations - 2N samples, tighter than either alone; a degenerate constant finding (var == 0) is handled just below.
@@ -214,20 +212,27 @@ def _sobol_from_evals(
     mean = statistics.fmean(combined)
     if var == 0.0:
         # No variance in the output means no input contributes any, so report zeros rather than dividing 0/0 (a deterministic finding is honestly labelled as such).
-        zeros = {name: 0.0 for name in ev.names}
-        zero_ci = {name: (0.0, 0.0) for name in ev.names}
+        zeros = dict.fromkeys(ev.names, 0.0)
+        zero_ci = dict.fromkeys(ev.names, (0.0, 0.0))
         pairs = (
             [(ev.names[a], ev.names[b]) for a in range(k) for b in range(a + 1, k)]
             if ev.y_ba is not None
             else None
         )
-        second_zero = {p: 0.0 for p in pairs} if pairs is not None else None
-        second_zero_ci = {p: (0.0, 0.0) for p in pairs} if pairs is not None else None
+        second_zero = dict.fromkeys(pairs, 0.0) if pairs is not None else None
+        second_zero_ci = dict.fromkeys(pairs, (0.0, 0.0)) if pairs is not None else None
         return SobolResult(
-            total_order=dict(zeros), first_order=dict(zeros),
-            total_order_ci=dict(zero_ci), first_order_ci=dict(zero_ci),
-            variance=0.0, mean=mean, n=ev.n, n_evaluations=n_eval, ci_method="none",
-            second_order=second_zero, second_order_ci=second_zero_ci,
+            total_order=dict(zeros),
+            first_order=dict(zeros),
+            total_order_ci=dict(zero_ci),
+            first_order_ci=dict(zero_ci),
+            variance=0.0,
+            mean=mean,
+            n=ev.n,
+            n_evaluations=n_eval,
+            ci_method="none",
+            second_order=second_zero,
+            second_order_ci=second_zero_ci,
         )
 
     n = ev.n

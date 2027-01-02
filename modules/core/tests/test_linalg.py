@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
 from vn_core.linalg import solve_lstsq
-
 
 # --- solve_lstsq ---------------------------------------------------------------
 

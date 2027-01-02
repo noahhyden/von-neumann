@@ -1,5 +1,13 @@
 """isru - in-situ feedstock processing."""
 
+from subsystems.isru.closure import (
+    DEFAULT_USABLE_THRESHOLD_WT_PCT,
+    LUNAR_REGOLITH_ELEMENT_WT_PCT,
+    Part,
+    available_elements,
+    closure_ceiling,
+    part_producible_locally,
+)
 from subsystems.isru.energy import (
     CLOSURE_SIM_IRON_KWH_PER_KG,
     METAL_MOE_GLOBAL_SCALE_KWH_PER_KG,
@@ -12,14 +20,6 @@ from subsystems.isru.energy import (
     EnergyBand,
     metal_energy_kwh_per_kg,
     oxygen_energy_kwh_per_kg,
-)
-from subsystems.isru.closure import (
-    DEFAULT_USABLE_THRESHOLD_WT_PCT,
-    LUNAR_REGOLITH_ELEMENT_WT_PCT,
-    Part,
-    available_elements,
-    closure_ceiling,
-    part_producible_locally,
 )
 
 __all__ = [

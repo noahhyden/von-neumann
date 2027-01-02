@@ -70,7 +70,7 @@ def _jacobi_eigen(a: list[list[float]]) -> tuple[list[float], list[list[float]]]
                 m[p][q] = 0.0
                 m[q][p] = 0.0
                 for r in range(n):
-                    if r == p or r == q:
+                    if r in (p, q):
                         continue
                     mrp, mrq = m[r][p], m[r][q]
                     m[r][p] = m[p][r] = c * mrp - s * mrq
@@ -272,7 +272,7 @@ class PCEResult:
 
     # Private surrogate state for predict(); underscored to signal "not the API".
     coefficients: dict[tuple[int, ...], float]
-    _adapters: tuple["_Adapter", ...]
+    _adapters: tuple[_Adapter, ...]
     _fixed: tuple[tuple[str, float], ...]
 
     def is_trustworthy(self, tol: float = 1e-2) -> bool:
@@ -283,10 +283,10 @@ class PCEResult:
         """Evaluate the surrogate polynomial at a physical input sample."""
         xis = [
             _to_reference(ad, sample[name])
-            for name, ad in zip(self.input_names, self._adapters)
+            for name, ad in zip(self.input_names, self._adapters, strict=False)
         ]
         max_deg = self.degree
-        tables = [_basis_at(ad, max_deg, xi) for ad, xi in zip(self._adapters, xis)]
+        tables = [_basis_at(ad, max_deg, xi) for ad, xi in zip(self._adapters, xis, strict=False)]
         total = 0.0
         for alpha, c in self.coefficients.items():
             term = c
@@ -451,7 +451,7 @@ def _fit_sparse(
                 node_weight[key] = w
                 node_coords[key] = coords
 
-    coeffs: dict[tuple[int, ...], float] = {alpha: 0.0 for alpha in alphas}
+    coeffs: dict[tuple[int, ...], float] = dict.fromkeys(alphas, 0.0)
     n_eval = 0
     for key, w in node_weight.items():
         coords = node_coords[key]
@@ -509,7 +509,7 @@ def _fit_regression(
 
     # Solve M c ~= y directly by Householder QR: the normal equations (M^T M) c = M^T y would square the condition number of the design and throw away half the digits, QR keeps them.
     try:
-        coeffs = dict(zip(alphas, solve_lstsq(design, rhs)))
+        coeffs = dict(zip(alphas, solve_lstsq(design, rhs), strict=False))
     except ValueError as exc:  # pragma: no cover - unreachable via the public API:
         # The n<=p too-few-samples case is guarded above and n>p continuous draws give a full-rank design almost surely; kept to rewrap rank-deficiency into a PCE-context message.
         raise ValueError(
@@ -533,21 +533,29 @@ def pce_fit(
     if degree < 1:
         raise ValueError(f"degree must be >= 1, got {degree}")
     if method not in ("quadrature", "sparse", "regression"):
-        raise ValueError(
-            f"method must be 'quadrature', 'sparse', or 'regression', got {method!r}"
-        )
+        raise ValueError(f"method must be 'quadrature', 'sparse', or 'regression', got {method!r}")
 
     active, adapters, fixed = _split_inputs(inputs, degree)
-    fixed_sample = {name: value for name, value in fixed}
+    fixed_sample = dict(fixed)
 
     if not active:
         # Every input is Fixed: the finding is a constant, no expansion to fit.
         y0 = finding(dict(fixed_sample))
         _check_finite(y0)
         return PCEResult(
-            mean=y0, variance=0.0, std=0.0, first_order={}, total_order={},
-            degree=degree, n_evaluations=1, n_validation=0, fit_residual=0.0,
-            input_names=(), method=method, coefficients={(): y0}, _adapters=(),
+            mean=y0,
+            variance=0.0,
+            std=0.0,
+            first_order={},
+            total_order={},
+            degree=degree,
+            n_evaluations=1,
+            n_validation=0,
+            fit_residual=0.0,
+            input_names=(),
+            method=method,
+            coefficients={(): y0},
+            _adapters=(),
             _fixed=tuple(fixed),
         )
 
@@ -563,8 +571,17 @@ def pce_fit(
         )
     else:
         coeffs, n_eval = _fit_regression(
-            inputs, finding, active, adapters, fixed_sample, degree, d, alphas,
-            oversampling, n_samples, seed,
+            inputs,
+            finding,
+            active,
+            adapters,
+            fixed_sample,
+            degree,
+            d,
+            alphas,
+            oversampling,
+            n_samples,
+            seed,
         )
 
     mean, variance, first_order, total_order = _statistics(coeffs, active, d)
@@ -599,16 +616,25 @@ def pce_fit(
         _check_finite(y)
         truth.append(y)
         pred.append(result.predict(sample))
-    resid = math.sqrt(statistics.fmean([(p - t) ** 2 for p, t in zip(pred, truth)]))
+    resid = math.sqrt(statistics.fmean([(p - t) ** 2 for p, t in zip(pred, truth, strict=False)]))
     spread = statistics.pstdev(truth) if len(truth) >= 2 else 0.0
     fit_residual = resid / spread if spread > 0 else (0.0 if resid == 0 else math.inf)
 
     return PCEResult(
-        mean=result.mean, variance=result.variance, std=result.std,
-        first_order=result.first_order, total_order=result.total_order,
-        degree=degree, n_evaluations=result.n_evaluations, n_validation=validation,
-        fit_residual=fit_residual, input_names=result.input_names, method=method,
-        coefficients=coeffs, _adapters=tuple(adapters), _fixed=tuple(fixed),
+        mean=result.mean,
+        variance=result.variance,
+        std=result.std,
+        first_order=result.first_order,
+        total_order=result.total_order,
+        degree=degree,
+        n_evaluations=result.n_evaluations,
+        n_validation=validation,
+        fit_residual=fit_residual,
+        input_names=result.input_names,
+        method=method,
+        coefficients=coeffs,
+        _adapters=tuple(adapters),
+        _fixed=tuple(fixed),
     )
 
 
@@ -654,10 +680,7 @@ def pce_control_variate(
     half = 1.6448536269514722 * stderr
     var_raw = statistics.pvariance(raw) if n >= 2 else 0.0
     var_resid = statistics.pvariance(resid) if n >= 2 else 0.0
-    if var_resid > 0:
-        vr = var_raw / var_resid
-    else:
-        vr = math.inf if var_raw > 0 else 1.0
+    vr = var_raw / var_resid if var_resid > 0 else math.inf if var_raw > 0 else 1.0
     n_eval = pce.n_evaluations + pce.n_validation + n
     return CVResult(
         mean=mean,

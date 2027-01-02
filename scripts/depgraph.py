@@ -20,8 +20,22 @@ _SKIP_PARTS = {".venv", "node_modules", "__pycache__", "build", "target", ".clau
 _INCLUDEGRAPHICS = re.compile(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}")
 
 
+# The CI file and the path globs in it are relative to the monorepo root, two levels up.
+CI_FILE = ".github/workflows/von-neumann-ci.yml"
+
+
+def monorepo_root(repo: Path) -> Path:
+    """The repository holding this project at apps/von-neumann."""
+    return repo.parents[1]
+
+
+def project_prefix(repo: Path) -> str:
+    """`apps/von-neumann/`, the prefix of every project path in the CI file."""
+    return f"{repo.relative_to(monorepo_root(repo)).as_posix()}/"
+
+
 def repo_root() -> Path:
-    """The monorepo root, inferred from this file's location (scripts/ is one level down)."""
+    """The project root, inferred from this file's location (scripts/ is one level down)."""
     return Path(__file__).resolve().parent.parent
 
 
@@ -43,7 +57,9 @@ def discover_modules(repo: Path) -> dict[str, str]:
     """Return {package_name: module_name}; a module is a dir with src/<pkg>/__init__.py, in modules/ or at the root."""
     pkg_to_module: dict[str, str] = {}
     mods = repo / "modules"
-    dirs = sorted(d for d in [*repo.iterdir(), *(mods.iterdir() if mods.is_dir() else [])] if d != mods)
+    dirs = sorted(
+        d for d in [*repo.iterdir(), *(mods.iterdir() if mods.is_dir() else [])] if d != mods
+    )
     for d in dirs:
         if not d.is_dir() or d.name in _NON_MODULE:
             continue
@@ -67,9 +83,10 @@ def _top_level_imports(pyfile: Path) -> set[str]:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 out.add(alias.name.split(".")[0])
-        elif isinstance(node, ast.ImportFrom):
-            if node.level == 0 and node.module:  # absolute import only
-                out.add(node.module.split(".")[0])
+        elif (
+            isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
+        ):  # absolute import only
+            out.add(node.module.split(".")[0])
     return out
 
 
@@ -112,9 +129,12 @@ def build_figures(repo: Path, modules: list[str]) -> dict[str, set[str]]:
             if _skip(gen, repo):
                 continue
             for node in ast.walk(ast.parse(gen.read_text(encoding="utf-8"))):
-                if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                    if node.value.endswith(".pdf"):
-                        figs.add(Path(node.value).name)
+                if (
+                    isinstance(node, ast.Constant)
+                    and isinstance(node.value, str)
+                    and node.value.endswith(".pdf")
+                ):
+                    figs.add(Path(node.value).name)
         if figs:
             out[module] = figs
     return out
@@ -152,14 +172,14 @@ def build_frontend_ports(repo: Path, modules: list[str]) -> dict[str, str]:
     return out
 
 
-def expected_ci_filter(g: "Graph") -> dict[str, set[str]]:
+def expected_ci_filter(g: Graph) -> dict[str, set[str]]:
     """{filter_key: source modules} the CI paths-filter should list, per depgraph."""
     return {slug.replace("-", "_"): set(srcs) for slug, srcs in g.papers.items() if srcs}
 
 
 def parse_ci_filter(repo: Path, modules: set[str]) -> dict[str, set[str]]:
-    """Parse the per-paper module globs from the dorny/paths-filter block in ci.yml."""
-    ci = repo / ".github" / "workflows" / "ci.yml"
+    """Parse the per-paper module globs from the dorny/paths-filter block in von-neumann-ci.yml."""
+    ci = monorepo_root(repo) / CI_FILE
     out: dict[str, set[str]] = {}
     if not ci.is_file():
         return out
@@ -186,21 +206,26 @@ def parse_ci_filter(repo: Path, modules: set[str]) -> dict[str, set[str]]:
             continue
         pm = re.match(r"^- '([^']+)'$", stripped)
         if pm and key and key != "shared":
-            first = re.sub(r"^modules/", "", pm.group(1)).split("/")[0]
+            first = (
+                pm.group(1)
+                .removeprefix(project_prefix(repo))
+                .removeprefix("modules/")
+                .split("/")[0]
+            )
             if first in modules:
                 out[key].add(first)
     return out
 
 
 def check_ci_filter(repo: Path) -> int:
-    """Assert the committed ci.yml paths-filter matches depgraph's paper edges."""
+    """Assert the committed von-neumann-ci.yml paths-filter matches depgraph's paper edges."""
     g = Graph(repo)
-    ci_path = repo / ".github" / "workflows" / "ci.yml"
+    ci_path = monorepo_root(repo) / CI_FILE
     block = textwrap.indent(_fmt_ci_filter(g), " " * 12)
     if ci_path.is_file() and block in ci_path.read_text(encoding="utf-8"):
         print(f"ci filter OK: {len(expected_ci_filter(g))} paper filters match depgraph")
         return 0
-    print("CI FILTER DRIFT: ci.yml's paths-filter block differs from depgraph's")
+    print("CI FILTER DRIFT: von-neumann-ci.yml's paths-filter block differs from depgraph's")
     print("\nregenerate the paper groups with: python scripts/depgraph.py --ci-filter")
     return 1
 
@@ -277,47 +302,75 @@ def selftest(repo: Path) -> int:
             failures.append(msg)
 
     fanin = sum(1 for m in g.modules if "core" in g.edges[m])
-    check(fanin == len(g.modules) - 1, f"core fan-in {fanin}, expected {len(g.modules) - 1} (all others)")
+    check(
+        fanin == len(g.modules) - 1,
+        f"core fan-in {fanin}, expected {len(g.modules) - 1} (all others)",
+    )
     check("core" not in g.edges.get("core", set()), "core must not import itself")
     spine_deps = g.edges.get("spine", set())
-    check(spine_deps >= {"closure-sim", "multi-probe", "swarm", "core"},
-          f"spine deps {sorted(spine_deps)} missing the cross-scale set")
+    check(
+        spine_deps >= {"closure-sim", "multi-probe", "swarm", "core"},
+        f"spine deps {sorted(spine_deps)} missing the cross-scale set",
+    )
     check("spine" in reverse_reachable(g.edges, {"swarm"}), "swarm change should reach spine")
-    check(reverse_reachable(g.edges, {"core"}) == set(g.modules), "core change should reach all modules")
-    check(set(g.results) == {"swarm", "spine"}, f"result owners {sorted(g.results)}, expected swarm+spine")
-    expected = {"coordination-tax": {"swarm"}, "electronics-wall": {"closure-sim"}, "spine": {"spine"}}
+    check(
+        reverse_reachable(g.edges, {"core"}) == set(g.modules),
+        "core change should reach all modules",
+    )
+    check(
+        set(g.results) == {"swarm", "spine"},
+        f"result owners {sorted(g.results)}, expected swarm+spine",
+    )
+    expected = {
+        "coordination-tax": {"swarm"},
+        "electronics-wall": {"closure-sim"},
+        "spine": {"spine"},
+    }
     for slug, want in expected.items():
-        check(g.papers.get(slug) == want, f"paper {slug} -> {sorted(g.papers.get(slug, set()))}, expected {sorted(want)}")
-    check(g.frontend.get("swarm") == "frontend/src/swarm-model.ts",
-          f"swarm frontend port -> {g.frontend.get('swarm')}, expected frontend/src/swarm-model.ts")
+        check(
+            g.papers.get(slug) == want,
+            f"paper {slug} -> {sorted(g.papers.get(slug, set()))}, expected {sorted(want)}",
+        )
+    check(
+        g.frontend.get("swarm") == "frontend/src/swarm-model.ts",
+        f"swarm frontend port -> {g.frontend.get('swarm')}, expected frontend/src/swarm-model.ts",
+    )
 
     if failures:
         print("SELFTEST FAILED:")
         for f in failures:
             print(f"  - {f}")
         return 1
-    print(f"selftest OK: {len(g.modules)} modules, core fan-in {fanin}, "
-          f"{sum(len(v) for v in g.results.values())} result json, {len(g.papers)} papers")
+    print(
+        f"selftest OK: {len(g.modules)} modules, core fan-in {fanin}, "
+        f"{sum(len(v) for v in g.results.values())} result json, {len(g.papers)} papers"
+    )
     return 0
 
 
 def _fmt_impact(payload: dict[str, list[str]], changed: set[str]) -> str:
-    lines = [f"changed:       {', '.join(payload['changed'])}",
-             f"\ntest impact ({len(payload['test_impact'])} modules to re-test):"]
+    lines = [
+        f"changed:       {', '.join(payload['changed'])}",
+        f"\ntest impact ({len(payload['test_impact'])} modules to re-test):",
+    ]
     for m in payload["test_impact"]:
         lines.append(f"  {'*' if m in changed else ' '} {m}")
     lines.append(f"\nstale results ({len(payload['stale_results'])} to regenerate):")
     lines += [f"    {j}" for j in payload["stale_results"]] or ["    (none)"]
     lines.append(f"\nstale papers ({len(payload['stale_papers'])} to rebuild):")
     lines += [f"    {s}" for s in payload["stale_papers"]] or ["    (none)"]
-    lines.append(f"\nstale frontend ports ({len(payload['stale_frontend'])} to re-verify vs parity):")
+    lines.append(
+        f"\nstale frontend ports ({len(payload['stale_frontend'])} to re-verify vs parity):"
+    )
     lines += [f"    {p}" for p in payload["stale_frontend"]] or ["    (none)"]
     return "\n".join(lines)
 
 
 def _fmt_graph(g: Graph) -> str:
-    lines = [f"modules ({len(g.modules)}):  {', '.join(g.modules)}\n",
-             "import DAG (module -> depends on):"]
+    lines = [
+        f"modules ({len(g.modules)}):  {', '.join(g.modules)}\n",
+        "import DAG (module -> depends on):",
+    ]
     for m in g.modules:
         deps = sorted(g.edges[m])
         lines.append(f"  {m:18s} -> {', '.join(deps) if deps else '(leaf)'}")
@@ -342,15 +395,17 @@ def _fmt_graph(g: Graph) -> str:
 
 
 def _fmt_ci_filter(g: Graph) -> str:
-    """The dorny/paths-filter paper groups, derived from depgraph - copy into ci.yml."""
+    """The dorny/paths-filter paper groups, derived from depgraph - copy into von-neumann-ci.yml."""
     lines: list[str] = []
     for key, mods in sorted(expected_ci_filter(g).items()):
         slug = key.replace("_", "-")
         lines.append(f"{key}:")
         lines.append("  - *shared")
-        lines.append(f"  - 'papers/{slug}/**'")
+        lines.append(f"  - '{project_prefix(g.repo)}papers/{slug}/**'")
         for m in sorted(mods):
-            lines.append(f"  - '{module_dir(g.repo, m).relative_to(g.repo)}/**'")
+            lines.append(
+                f"  - '{project_prefix(g.repo)}{module_dir(g.repo, m).relative_to(g.repo)}/**'"
+            )
     return "\n".join(lines)
 
 
@@ -364,14 +419,33 @@ def _fmt_dot(g: Graph) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="monorepo dependency graph", formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description="monorepo dependency graph",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     ap.add_argument("--changed", help="comma-separated module names / package names / file paths")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
-    ap.add_argument("--list", action="store_true", help="with --changed: print only the test-impact module names, one per line (for `make affected`)")
+    ap.add_argument(
+        "--list",
+        action="store_true",
+        help="with --changed: print only the test-impact module names, one per line (for `make affected`)",
+    )
     ap.add_argument("--dot", action="store_true", help="emit Graphviz DOT of the import DAG")
-    ap.add_argument("--ci-filter", action="store_true", help="emit the dorny paths-filter paper groups (for ci.yml)")
-    ap.add_argument("--check-ci-filter", action="store_true", help="assert ci.yml's paths-filter matches depgraph, exit nonzero on drift")
-    ap.add_argument("--selftest", action="store_true", help="assert the correctness contract, exit nonzero on drift")
+    ap.add_argument(
+        "--ci-filter",
+        action="store_true",
+        help="emit the dorny paths-filter paper groups (for von-neumann-ci.yml)",
+    )
+    ap.add_argument(
+        "--check-ci-filter",
+        action="store_true",
+        help="assert von-neumann-ci.yml's paths-filter matches depgraph, exit nonzero on drift",
+    )
+    ap.add_argument(
+        "--selftest",
+        action="store_true",
+        help="assert the correctness contract, exit nonzero on drift",
+    )
     args = ap.parse_args(argv)
     repo = repo_root()
 
@@ -405,13 +479,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.json:
-        print(json.dumps({
-            "modules": g.modules,
-            "imports": {m: sorted(g.edges[m]) for m in g.modules},
-            "results": g.results,
-            "papers": {s: sorted(v) for s, v in g.papers.items()},
-            "frontend": g.frontend,
-        }, indent=2))
+        print(
+            json.dumps(
+                {
+                    "modules": g.modules,
+                    "imports": {m: sorted(g.edges[m]) for m in g.modules},
+                    "results": g.results,
+                    "papers": {s: sorted(v) for s, v in g.papers.items()},
+                    "frontend": g.frontend,
+                },
+                indent=2,
+            )
+        )
         return 0
 
     print(_fmt_graph(g))

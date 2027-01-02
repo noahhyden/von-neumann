@@ -18,7 +18,7 @@ export const NAV_MODULES: [string, string][] = [
   ["power", "Power budget"],
 ];
 
-const LINK = "font-family:var(--sans); font-size:14px;";
+const LINK = "font-family:var(--sans); font-size:var(--t-xs);";
 const linkStyle = (active: boolean) => `${LINK} color:${active ? "var(--ink)" : "var(--granite)"}; ${active ? "font-weight:500;" : ""}`;
 
 /** Closes the native details after a pick so the panel does not hang over the new surface. */
@@ -28,10 +28,10 @@ export function Nav(props: { surface: string }): Child {
   const onModule = () => NAV_MODULES.some(([s]) => s === props.surface);
   return (
     <nav style="position:sticky; top:0; z-index:10; background:var(--nav-bg); backdrop-filter:blur(8px);">
-      <div style="max-width:var(--wrap); margin:0 auto; min-height:64px; padding:8px 40px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 28px;">
-        <a href="/" style="display:inline-flex; align-items:center; gap:11px; font-family:var(--serif); font-weight:600; font-size:19px; letter-spacing:-.01em; color:var(--ink); white-space:nowrap;">
+      <div style="max-width:var(--wrap); margin:0 auto; min-height:64px; padding:8px var(--gutter); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 28px;">
+        <a href="/" style="display:inline-flex; align-items:center; gap:11px; font-family:var(--serif); font-weight:600; font-size:var(--t-md); letter-spacing:-.01em; color:var(--ink); white-space:nowrap;">
           <Mark size={34} />
-          <span>The Arithmetic of Self-Replication<span style="color:var(--falu);">.</span></span>
+          <span>The Arithmetic of Self-Replication</span>
         </a>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 28px;">
@@ -52,28 +52,34 @@ export function Nav(props: { surface: string }): Child {
         <div style="display:flex; align-items:center; gap:18px;">
           <a href={REPO} target="_blank" rel="noopener" aria-label="Source on GitHub" style="display:inline-flex; color:var(--granite);"><GitHubIcon /></a>
           <a href="https://www.linkedin.com/in/noah-hyden/" target="_blank" rel="noopener" aria-label="LinkedIn" style="display:inline-flex; color:var(--granite);"><LinkedInIcon /></a>
+          <button id="theme-toggle" type="button" class="ln" aria-label="Toggle light or dark theme" title="Toggle theme" style="display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; background:none; color:var(--granite); cursor:pointer;">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" />
+              <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+            </svg>
+          </button>
         </div>
       </div>
     </nav>
   );
 }
 
-const HEAD = "font-family:var(--mono); font-size:var(--fs-tiny); letter-spacing:var(--track-label); text-transform:uppercase; color:var(--granite); margin-bottom:14px;";
+const HEAD = "font-family:var(--mono); font-size:var(--t-2xs); letter-spacing:var(--track-label); text-transform:uppercase; color:var(--granite); margin-bottom:14px;";
 const LIST = "list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px;";
-const ITEM = "font-family:var(--sans); font-size:14px; color:var(--ink);";
+const ITEM = "font-family:var(--sans); font-size:var(--t-xs); color:var(--ink);";
 
 export function Footer(): Child {
   return (
     <footer style="position:relative; overflow:hidden; background:var(--surface); margin-top:40px;">
       <AzulejoBand height={120} opacity={0.15} pattern="quatrefoil" />
 
-      <div style="position:relative; max-width:var(--wrap); margin:0 auto; padding:40px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:32px 40px;">
+      <div style="position:relative; max-width:var(--wrap); margin:0 auto; padding:40px var(--gutter); display:flex; flex-wrap:wrap; justify-content:space-between; gap:32px 40px;">
         <div style="flex:1 1 280px; min-width:0;">
-          <div style="display:flex; align-items:center; gap:12px; font-family:var(--serif); font-weight:600; font-size:21px; letter-spacing:-.01em; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:12px; font-family:var(--serif); font-weight:600; font-size:var(--t-md); letter-spacing:-.01em; margin-bottom:10px;">
             <Mark size={38} />
-            <span>The Arithmetic of Self-Replication<span style="color:var(--falu);">.</span></span>
+            <span>The Arithmetic of Self-Replication</span>
           </div>
-          <p style="font-family:var(--sans); font-size:14px; line-height:1.55; color:var(--granite); margin:0; max-width:42ch;">
+          <p style="font-family:var(--sans); font-size:var(--t-xs); line-height:1.55; color:var(--granite); margin:0; max-width:42ch;">
             Source-checked models of self-replicating space manufacturing. Every number traces to published research.
           </p>
         </div>
@@ -99,7 +105,7 @@ export function Footer(): Child {
       </div>
 
       <div style="position:relative; background:var(--footer-tint);">
-        <div style="max-width:var(--wrap); margin:0 auto; padding:22px 40px; font-family:var(--mono); font-size:var(--fs-tiny); line-height:1.7; color:var(--granite);">
+        <div style="max-width:var(--wrap); margin:0 auto; padding:22px var(--gutter); font-family:var(--mono); font-size:var(--t-2xs); line-height:1.7; color:var(--granite);">
           &copy; 2026 Noah Hyden
         </div>
       </div>

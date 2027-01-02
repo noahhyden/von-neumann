@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import pytest
-
 from vn_core.rng import next_float, next_u32, seed_state
 
 _MASK32 = 0xFFFFFFFF

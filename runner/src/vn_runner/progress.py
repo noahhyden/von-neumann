@@ -106,4 +106,6 @@ def format_table(rows: list[RunStatus]) -> str:
     ]
     table = [["NAME", "STATE", "PROGRESS", "ELAPSED", "LABEL"], *body]
     widths = [max(len(r[i]) for r in table) for i in range(5)]
-    return "\n".join("  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip() for r in table)
+    return "\n".join(
+        "  ".join(c.ljust(w) for c, w in zip(r, widths, strict=False)).rstrip() for r in table
+    )

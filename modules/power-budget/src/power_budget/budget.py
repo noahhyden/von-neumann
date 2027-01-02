@@ -14,16 +14,10 @@ class PowerBudget(BaseModel):
     fraction_housekeeping: float = Field(ge=0, le=1, default=0.0)
 
     @model_validator(mode="after")
-    def _fractions_within_one(self) -> "PowerBudget":
-        allocated = (
-            self.fraction_manufacturing
-            + self.fraction_compute
-            + self.fraction_housekeeping
-        )
+    def _fractions_within_one(self) -> PowerBudget:
+        allocated = self.fraction_manufacturing + self.fraction_compute + self.fraction_housekeeping
         if allocated > 1.0 + 1e-9:
-            raise ValueError(
-                f"power fractions sum to {allocated:.4f} > 1 (over-allocated budget)"
-            )
+            raise ValueError(f"power fractions sum to {allocated:.4f} > 1 (over-allocated budget)")
         return self
 
     @property
@@ -40,11 +34,7 @@ class PowerBudget(BaseModel):
 
     @property
     def unallocated_w(self) -> float:
-        allocated = (
-            self.fraction_manufacturing
-            + self.fraction_compute
-            + self.fraction_housekeeping
-        )
+        allocated = self.fraction_manufacturing + self.fraction_compute + self.fraction_housekeeping
         return self.total_w * (1.0 - allocated)
 
 

@@ -27,7 +27,7 @@ import type { Source } from "./sources.js";
 import type { Tone } from "./ui.js";
 import { PageShell, Shell, Band, Lab, Panel, Figure, ActionRow, Action, Stat, Explain, Note, Slider, Cite, Accordion } from "./ui.js";
 import { Nav } from "./chrome.js";
-import { token } from "./tokens.js";
+import { themeVersion, token } from "./tokens.js";
 import { PAPERS } from "./papers-index.js";
 import type { PaperMeta } from "./papers-index.js";
 // Generated at build time from git history (a version = every commit touching papers/<slug>/); see papers/scripts/gen-versions.mjs.
@@ -150,7 +150,7 @@ function App(props: { model: WallModel; scenarioKey: string; onScenario: (k: str
   return (
     <PageShell title="One factory makes two. Two make four. Then it hits a wall." lede={<>A single robotic factory on the Moon copies itself from local rock until it stalls on chips, the one part it can't make.</>} hero={<>
 
-          <Figure caption="FIG.1 - factory output vs time, straight from the model. As built (solid line). Bronze, when previewing: if it made its own chips.">
+          <Figure caption="FIG.1 - factory output vs time, straight from the model. As built (solid line). Green, when previewing: if it made its own chips.">
             <GrowthChart model={m} preview={preview} />
           </Figure>
       </>} footer={<>The model is closure-sim (NASA CP-2255, 1980; Freitas &amp; Merkle, 2004)<Cite ids={["nasa-cp-2255-1980", "freitas-merkle-2004"]} />. Figures are order-of-magnitude estimates, not predictions.</>}>
@@ -472,7 +472,7 @@ function FleetChart(props: { model: MultiProbeModel }) {
       els.push(<text x={W - PADR + 8} y={y + 4} fill="var(--metal)" class="axis-text">{fmtNum(g.maxDist * f, 1)}</text>);
     }
     els.push(<text x={PADL} y={PADT - 6} fill="var(--chip)" class="axis-text">PROBES</text>);
-    els.push(<text x={W - PADR + 8} y={PADT - 6} text-anchor="end" fill="var(--metal)" class="axis-text">FRONTIER AU</text>);
+    els.push(<text x={W - PADR} y={PADT - 6} text-anchor="end" fill="var(--metal)" class="axis-text">FRONTIER AU</text>);
     els.push(<text x={(PADL + W - PADR) / 2} y={H - 6} text-anchor="middle" fill="var(--muted)" class="axis-text">YEARS →</text>);
     els.push(<polyline points={g.front} fill="none" stroke="var(--metal)" stroke-width="2" stroke-dasharray="6 5" stroke-linejoin="round" />);
     els.push(<polyline points={g.pop} fill="none" stroke="var(--chip)" stroke-width="2.5" stroke-linejoin="round" />);
@@ -498,7 +498,7 @@ function FleetScatter(props: { model: MultiProbeModel }) {
     const g = geo();
     const els: unknown[] = [];
     els.push(<line x1={PADL} y1={MID} x2={W - PADR} y2={MID} stroke="var(--muted)" stroke-opacity="0.5" stroke-width="1" />);
-    els.push(<circle cx={PADL} cy={MID} r="7" fill="var(--metal)" />);
+    els.push(<circle cx={PADL} cy={MID} r="7" fill="var(--falu)" />);
     els.push(<text x={PADL} y={MID - 12} text-anchor="middle" fill="var(--muted)" class="axis-text">Sun</text>);
     for (const t of g.ticks) {
       els.push(<line x1={t.x} y1={MID - 4} x2={t.x} y2={MID + 4} stroke="var(--muted)" stroke-width="1" />);
@@ -532,7 +532,7 @@ function MultiProbeSurface(props: { model: MultiProbeModel }) {
   return (
     <PageShell title="One probe becomes a fleet - until it hits the same two walls." lede={<>Give one self-replicating probe local sunlight and imported parts and it copies itself; the copies disperse and copy again. This is a simulation of a handful of probes, not a swarm.</>} hero={<>
 
-          <Figure caption="FIG.1 - fleet size (left axis) and how far the farthest probe has spread (bronze, right axis) over 40 years. The dashed line is the day you're scrubbed to.">
+          <Figure caption="FIG.1 - fleet size (left axis) and how far the farthest probe has spread (green, right axis) over 40 years. The dashed line is the day you're scrubbed to.">
             <FleetChart model={m} />
           </Figure>
       </>} footer={<>Each probe builds at the slower of its machinery and energy limits (<strong>closure-sim</strong>), with power falling as 1/d² (<strong>probe-sim</strong>); a finite pool of imported parts and 1/d² dispersal are the two ceilings. Physics and figures trace to the cited sources<Cite ids={["nasa-cp-2255-1980", "kopp-lean-2011", "borgue-hein-2020"]} />; the factory is the lunar-regolith seed scenario used as a stand-in (the probe parts-list gap persists).</>}>
@@ -585,20 +585,15 @@ function drawSwarm(cv: HTMLCanvasElement, m: SwarmModel): void {
   const px = (x: number) => offx + x * s;
   const py = (y: number) => CANVAS_PAD + y * s;
 
-  // Deep-space background + a soft vignette.
   ctx.globalCompositeOperation = "source-over";
   ctx.fillStyle = tc("ground");
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-  const vg = ctx.createRadialGradient(CANVAS_W / 2, CANVAS_H / 2, 0, CANVAS_W / 2, CANVAS_H / 2, CANVAS_W * 0.6);
-  vg.addColorStop(0, tc("chip", 0.1));
-  vg.addColorStop(1, tc("chip", 0));
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  // Stars, drawn additively so settled clusters bloom into a glowing front.
+  // Stars, blended so settled clusters build up into a visible front.
   const flash = Math.max(1, m.maxYear() * 0.03);
   const coolSpan = Math.max(1, m.maxYear() * 0.6);
-  ctx.globalCompositeOperation = "lighter";
+  // Hex compares as text: a dark ground starts below "#8". Overlaps glow on dark and deepen on light.
+  ctx.globalCompositeOperation = token("ground") < "#8" ? "lighter" : "multiply";
   for (let i = 0; i < r.xs.length; i++) {
     const sy = r.settledYear[i];
     const x = px(r.xs[i]), y = py(r.ys[i]);
@@ -625,21 +620,21 @@ function drawSwarm(cv: HTMLCanvasElement, m: SwarmModel): void {
   // The wavefront: a ring at the current front radius, centred on the homeworld.
   const front = m.settledAt().frontPc;
   const ox = px(r.xs[r.origin]), oy = py(r.ys[r.origin]);
-  ctx.strokeStyle = tc("metal", 0.5);
+  ctx.strokeStyle = tc("falu", 0.5);
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(ox, oy, front * s, 0, Math.PI * 2);
   ctx.stroke();
 
-  // The homeworld - a warm bronze core with a soft halo.
+  // The homeworld - a falu-red core with a soft halo.
   const halo = ctx.createRadialGradient(ox, oy, 0, ox, oy, 12);
-  halo.addColorStop(0, tc("metal", 0.85));
-  halo.addColorStop(1, tc("metal", 0));
+  halo.addColorStop(0, tc("falu", 0.85));
+  halo.addColorStop(1, tc("falu", 0));
   ctx.fillStyle = halo;
   ctx.beginPath();
   ctx.arc(ox, oy, 12, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = tc("metal");
+  ctx.fillStyle = tc("falu");
   ctx.beginPath();
   ctx.arc(ox, oy, 4, 0, Math.PI * 2);
   ctx.fill();
@@ -649,7 +644,7 @@ function drawSwarm(cv: HTMLCanvasElement, m: SwarmModel): void {
   const info = m.hoverInfo();
   if (hv !== null && info !== null && hv < r.xs.length) {
     const hx = px(r.xs[hv]), hy = py(r.ys[hv]);
-    const col = info.rung.color;
+    const col = tc(info.rung.color);
     ctx.strokeStyle = col;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([5, 4]);
@@ -734,7 +729,7 @@ function RungLegend(props: { model: SwarmModel }) {
           <span
             class={() => `note rung-chip ${activeKey() === rung.key ? "rung-active" : activeKey() === null ? "" : "rung-dim"}`}
           >
-            <span class="rung-dot" style={`background:${rung.color}`} />
+            <span class="rung-dot" style={`background:var(--${rung.color})`} />
             {rung.label} <span class="rung-analog">· {rung.analog}</span>
           </span>
         )}
@@ -749,6 +744,7 @@ function SwarmSurface(props: { model: SwarmModel }) {
 
   // Draw whenever the field (knobs/seed) or the scrubbed year changes - a single effect reading the fold's buffers (§7), never a DOM node per star.
   createEffect(() => {
+    themeVersion();
     const cv = canvas();
     if (cv) drawSwarm(cv, m);
   });
@@ -785,11 +781,11 @@ function SwarmSurface(props: { model: SwarmModel }) {
   return (
     <PageShell title="One probe. Then the galaxy fills in." lede={<>Give a self-replicating probe a galaxy and it settles a star, builds copies and sends them to the next nearest stars. This is that front as a simulation.</>} hero={<>
 
-          <Figure caption={<>FIG.1 - the star field. Bronze: the homeworld. Settled stars: those reached by the scrubbed year (pale flash = just settled). Grey: not yet reached. The bronze ring is the settlement wavefront. <b>Hover any star</b> to read its light-speed coordination lag from home.</>}>
+          <Figure caption={<>FIG.1 - the star field. Red: the homeworld. Settled stars: those reached by the scrubbed year (brief flash = just settled). Grey: not yet reached. The red ring is the settlement wavefront. <b>Hover any star</b> to read its light-speed coordination lag from home.</>}>
             <canvas
-              ref={setCanvas}
               width={CANVAS_W}
               height={CANVAS_H}
+              ref={setCanvas} // after width and height: setting either clears what was drawn
               class="swarm-canvas"
               onMouseMove={(e: MouseEvent) => {
                 const cv = e.currentTarget as HTMLCanvasElement;
@@ -1013,7 +1009,7 @@ const FINDINGS: FindingRow[] = [
     detail: "Deciding against a light-delayed belief of what is already settled does not slow the fill - the tens-of-percent penalty a coarse timestep reports is a discretization artifact. What it costs is redundant travel: a fuel tax in wasted journeys that scales as v/c, with a coefficient near 1 on a few-hundred-star field that falls as the field grows. A connected field still fills completely - lag alone makes no permanent plateau." },
   { headline: "Which constraint binds at which scale", surface: "spine",
     cite: "nicholson-forgan-2013",
-    detail: "The factory's own build physics fixes a ~582-day copy time, which is the local fleet's doubling clock - yet only ~8e-7 of a ~2-million-year galactic fill (about 0.4 percent of exploration time even for fast slingshots)." },
+    detail: "The factory's own build physics fixes a ~582-day copy time, which is the local fleet's doubling clock - yet paying it at every star slows a ~2-million-year galactic fill by only ~1.5e-5 (about 0.3 percent for the fastest slingshots)." },
 ];
 
 function OverviewSurface() {
@@ -1021,7 +1017,7 @@ function OverviewSurface() {
     <PageShell title="What if you launched one factory, and it built the rest?" lede="A self-replicating factory lands on the Moon, an asteroid or Mars, digs up local material and builds a copy of itself. One becomes two, two become four. You launch one seed instead of a finished installation. This site is a set of small live models that test how far that holds." hero={<>
 
           <ActionRow>
-            <Action kind="primary" onClick={() => mount("mission")}>Start with the full mission</Action>
+            <Action kind="commit" onClick={() => mount("mission")}>Start with the full mission</Action>
             <Action onClick={() => mount("wall")}>See the electronics wall</Action>
             <Action onClick={() => mount("swarm")}>Watch the galaxy fill</Action>
             <Action kind="ghost" onClick={() => mount("sources")}>Sources</Action>
@@ -1177,9 +1173,7 @@ function PapersSurface() {
                   </Note>
                 ) : null}
                 <p><a class="src-link" href={p.pdf} target="_blank" rel="noopener noreferrer">Read the latest typeset PDF ({p.pdf})</a></p>
-                {/* Every commit touching this paper is a version (issue #7). Each row
-                    links its archived PDF when one exists, else the frozen source on
-                    GitHub. The list is git-derived at build time (PAPER_VERSIONS). */}
+                {/* Every commit touching this paper is a version: its archived PDF, else the frozen source on GitHub. */}
                 <Show when={() => (PAPER_VERSIONS[p.slug] || []).length > 1}>
                   <Accordion title="Versions" count={() => (PAPER_VERSIONS[p.slug] || []).length}>
                     <For each={() => PAPER_VERSIONS[p.slug] || []}>

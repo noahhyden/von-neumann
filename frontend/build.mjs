@@ -33,15 +33,16 @@ const result = await esbuild({
 // design.ts and routes.ts are build-only too, so compile both into the gitignored .cache and import them.
 const DESIGN = join(ROOT, ".cache", "design.mjs");
 await esbuild({ entryPoints: [join(ROOT, "src/design.ts")], outfile: DESIGN, bundle: true, format: "esm", platform: "node", logLevel: "warning" });
-const { BASE_CSS } = await import(pathToFileURL(DESIGN).href);
+const { BASE_CSS, FAVICON, THEME_JS } = await import(pathToFileURL(DESIGN).href);
 const ROUTES = join(ROOT, ".cache", "routes.mjs");
 await esbuild({ entryPoints: [join(ROOT, "src/routes.ts")], outfile: ROUTES, bundle: true, format: "esm", platform: "node", logLevel: "warning" });
 const { allRoutePaths, SURFACE_TITLE, parsePath } = await import(pathToFileURL(ROUTES).href);
 
-const PLACEHOLDER = "/*__DESIGN_TOKENS__*/";
-const html = await readFile(join(ROOT, "index.html"), "utf8");
-if (!html.includes(PLACEHOLDER)) throw new Error(`build: index.html has no ${PLACEHOLDER} placeholder; the design tokens would not ship`);
-const baseHtml = html.replace(PLACEHOLDER, () => BASE_CSS);
+let baseHtml = await readFile(join(ROOT, "index.html"), "utf8");
+for (const [slot, value] of [["/*__DESIGN_TOKENS__*/", BASE_CSS], ["/*__THEME_JS__*/", THEME_JS], ["<!--__FAVICON__-->", FAVICON]]) {
+  if (!baseHtml.includes(slot)) throw new Error(`build: index.html has no ${slot} placeholder; the page would ship without it`);
+  baseHtml = baseHtml.replace(slot, () => value);
+}
 await writeFile(join(OUT, "index.html"), baseHtml);
 // Static assets referenced by index.html (the social-card image for link unfurls).
 await cp(join(ROOT, "og.svg"), join(OUT, "og.svg"));

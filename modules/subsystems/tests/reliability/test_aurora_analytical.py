@@ -1,11 +1,10 @@
 """Analytical companion for the Aurora ODE (issue #50, Phase 2)."""
 
 import pytest
-
 from subsystems.reliability.aurora import aurora_equilibrium, aurora_integrate
 
-
 # ---------- Approach time constant matches the linearization ----------
+
 
 def test_approach_time_constant():
     """Start close to X_eq so the linearization applies; verify 1/e decay at t = tau."""
@@ -25,6 +24,7 @@ def test_approach_time_constant():
 
 # ---------- Time symmetry: X_eq depends only on T_l/T_s ----------
 
+
 @pytest.mark.parametrize("scale", [0.01, 1.0, 100.0, 1e6])
 def test_equilibrium_depends_only_on_ratio(scale):
     T_l, T_s = 1000.0, 5000.0
@@ -35,6 +35,7 @@ def test_equilibrium_depends_only_on_ratio(scale):
 
 # ---------- Approach time also scales linearly with T_l, T_s ----------
 
+
 def test_approach_time_scales_linearly():
     T_l, T_s = 1000.0, 5000.0
     tau_ref = 1.0 / (1.0 / T_l - 1.0 / T_s)
@@ -44,6 +45,7 @@ def test_approach_time_scales_linearly():
 
 
 # ---------- Collapse at T_l >= T_s decays at rate 1/T_l - 1/T_s ----------
+
 
 def test_collapse_rate_when_launch_exceeds_lifetime():
     """T_l > T_s: X = 0 is stable; the initial X decays exponentially."""
@@ -58,6 +60,7 @@ def test_collapse_rate_when_launch_exceeds_lifetime():
 
 
 # ---------- Critical case T_l == T_s: X decays but sub-exponentially ----------
+
 
 def test_critical_case_still_collapses():
     """T_l = T_s: the linear coefficient at X=0 is zero; decay is sub-exponential."""

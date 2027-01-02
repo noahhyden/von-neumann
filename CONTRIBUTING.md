@@ -36,31 +36,12 @@ bar the work is held to, and so a flagged issue can point at the one that is bro
 - **One module = one directory**, independently runnable and tested, and nesting no
   deeper than the question needs.
 
-## Hooks (one-time, per clone)
-
-`AGENTS.md` is generated from the `AGENTS.d/` beside it and is gitignored, so it is
-never committed and never edited by hand. A [pre-commit](https://pre-commit.com) hook
-regenerates it for you: on checkout, on merge, on rebase, and on any commit that
-touches a rule file. Install the hooks once per clone:
-
-    uv tool install pre-commit      # or: pipx install pre-commit
-    pre-commit install --allow-missing-config \
-                       --hook-type pre-commit --hook-type post-checkout \
-                       --hook-type post-merge --hook-type post-rewrite
-
-`--allow-missing-config` matters: without it, checking out any commit from before
-these hooks existed (an old tag, a bisect, a stale branch) makes every git operation
-error out because the config file is not there.
-
-Because `AGENTS.md` is untracked, these hooks only ever rewrite an untracked file.
-They cannot dirty your index and cannot block a commit. `make agents` still forces a
-regeneration by hand if you want one.
-
 ## Running the tests
 
 Each Python module is self-contained:
 
     cd <module> && uv run --extra dev pytest -q
 
-The whole suite (all modules plus the frontend's two test layers) runs from the repo
-root with `make test`; `make lint-rules` checks the one-line explanation cap.
+The whole suite (all modules plus the frontend's two test layers) runs from
+`apps/von-neumann` with `make test`; the repo guards, including the one-line explanation
+cap, run from the repo root with `make guards`.

@@ -3,7 +3,6 @@
 from dataclasses import replace
 
 import pytest
-
 from spine import SpineScenario, run_spine
 from spine.run import _verify_spine_result
 

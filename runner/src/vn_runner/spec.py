@@ -77,8 +77,7 @@ class RunSpec(BaseModel):
 class Progress(Protocol):
     """The seam the runner hands to a running experiment so it can report advance."""
 
-    def update(self, *, step: int, total: int | None = None, label: str = "") -> None:
-        ...
+    def update(self, *, step: int, total: int | None = None, label: str = "") -> None: ...
 
 
 class RunStatus(BaseModel):

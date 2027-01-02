@@ -16,8 +16,5 @@ def load_factory(path: str | Path) -> Factory:
     if not p.exists():
         raise FileNotFoundError(f"scenario not found: {p}")
     text = p.read_text()
-    if p.suffix.lower() == ".json":
-        data = json.loads(text)
-    else:
-        data = yaml.safe_load(text)
+    data = json.loads(text) if p.suffix.lower() == ".json" else yaml.safe_load(text)
     return Factory.model_validate(data)

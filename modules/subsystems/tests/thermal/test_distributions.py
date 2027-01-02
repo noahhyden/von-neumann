@@ -1,16 +1,10 @@
 """thermal.distributions: sourced spreads for every REFERENCES.md number."""
 
-import math
-
-import pytest
-
 from subsystems.thermal.distributions import (
     EMISSIVITY_DIST,
-    ISS_RADIATOR_ASSEMBLY_AREA_DIST,
     ISS_RADIATOR_TEMP_DIST,
     RADIATOR_SPECIFIC_MASS_DIST,
     RADIATOR_SPECIFIC_MASS_FSP_SOA_DIST,
-    STEFAN_BOLTZMANN_DIST,
 )
 from subsystems.thermal.thermal import (
     ISS_RADIATOR_ASSEMBLY_AREA_M2,
@@ -18,7 +12,7 @@ from subsystems.thermal.thermal import (
     RADIATOR_SPECIFIC_MASS_BAND_KG_M2,
     STEFAN_BOLTZMANN_W_M2_K4,
 )
-from vn_core.uq import Fixed, Uniform, monte_carlo, sobol_total_order
+from vn_core.uq import Uniform, monte_carlo, sobol_total_order
 
 
 def test_radiator_mass_band_matches_source():
@@ -59,7 +53,7 @@ def test_hot_radiator_leverage_survives_uq():
         return (sample["T_hot"] / sample["T_cold"]) ** 4
 
     inputs = {
-        "T_hot": Uniform(500.0, 600.0),   # smelting-radiator range
+        "T_hot": Uniform(500.0, 600.0),  # smelting-radiator range
         "T_cold": Uniform(275.0, 320.0),  # electronics-radiator range
     }
     r = monte_carlo(inputs, leverage, n=3000, seed=87)

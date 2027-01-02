@@ -3,11 +3,9 @@
 import math
 
 import pytest
-
 from power_budget.budget import compute_capacity_flops
 from probe_sim.autonomy import max_distance_for_compute
 from probe_sim.environment import SolarArray
-
 from subsystems.autonomy.autonomy import (
     HONEYBEE_BRAIN_FLOPS,
     MOUSE_BRAIN_FLOPS,
@@ -61,9 +59,9 @@ def test_affordable_compute_falls_as_inverse_square():
 def test_autonomy_wall_and_demand_ordering():
     # Supply 1e15 at 1 AU. Higher demand -> closer wall.
     supply = 1e15
-    wall_bee = autonomy_wall_au(supply, HONEYBEE_BRAIN_FLOPS)   # sqrt(100) = 10 AU
+    wall_bee = autonomy_wall_au(supply, HONEYBEE_BRAIN_FLOPS)  # sqrt(100) = 10 AU
     wall_car = autonomy_wall_au(supply, SELF_DRIVING_OPS_PER_S)  # sqrt(7.14) = 2.67 AU
-    wall_mouse = autonomy_wall_au(supply, MOUSE_BRAIN_FLOPS)    # sqrt(1) = 1 AU
+    wall_mouse = autonomy_wall_au(supply, MOUSE_BRAIN_FLOPS)  # sqrt(1) = 1 AU
     assert wall_bee == pytest.approx(10.0)
     assert wall_car == pytest.approx(math.sqrt(1e15 / 1.4e14), rel=1e-9)
     assert wall_mouse == pytest.approx(1.0)

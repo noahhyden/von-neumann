@@ -2,8 +2,6 @@
 
 import math
 
-import pytest
-
 from vn_core.uq import (
     Fixed,
     LogNormal,

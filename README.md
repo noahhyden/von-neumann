@@ -4,9 +4,12 @@
 
 [![code license: PolyForm Strict 1.0.0](https://img.shields.io/badge/code-PolyForm%20Strict%201.0.0-blue)](LICENSE)
 [![docs license: CC BY-NC-ND 4.0](https://img.shields.io/badge/docs-CC%20BY--NC--ND%204.0-lightgrey)](LICENSE-DOCS)
-[![CI](https://github.com/noahhyden/von-neumann/actions/workflows/ci.yml/badge.svg)](https://github.com/noahhyden/von-neumann/actions/workflows/ci.yml)
+[![CI](https://github.com/noahhyden/noahhyden.com/actions/workflows/von-neumann-ci.yml/badge.svg)](https://github.com/noahhyden/noahhyden.com/actions/workflows/von-neumann-ci.yml)
 [![live site](https://img.shields.io/badge/live-vn.noahhyden.com-brightgreen)](https://vn.noahhyden.com)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21249296.svg)](https://doi.org/10.5281/zenodo.21249296)
+
+Developed in [noahhyden.com](https://github.com/noahhyden/noahhyden.com/tree/main/apps/von-neumann).
+The `von-neumann` repo is a copy that each update overwrites: open issues and pull requests in noahhyden.com.
 
 A monorepo of small, independently runnable models, each covering one slice of the
 problem rather than one giant simulation. Models live in `modules/` (including

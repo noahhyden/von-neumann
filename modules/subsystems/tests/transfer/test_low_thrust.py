@@ -1,9 +1,7 @@
 """Low-thrust (SEP / Edelbaum) validation."""
 
 import pytest
-
 from launch_economics.launch import propellant_fraction as le_propellant_fraction
-
 from subsystems.transfer.low_thrust import (
     available_power_w,
     edelbaum_delta_v_m_s,
@@ -68,10 +66,22 @@ def test_higher_isp_gives_less_thrust_per_watt():
 def test_sep_trip_time_grows_with_distance():
     # Same leg Δv, but thrust falls with distance, so the trip stretches.
     dv = edelbaum_delta_v_m_s(EARTH, MARS)
-    near = sep_transfer(dv, isp_s=3000.0, dry_mass_kg=1000.0,
-                        power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6)
-    far = sep_transfer(dv, isp_s=3000.0, dry_mass_kg=1000.0,
-                       power_w_at_1au=10_000.0, distance_au=CERES, efficiency=0.6)
+    near = sep_transfer(
+        dv,
+        isp_s=3000.0,
+        dry_mass_kg=1000.0,
+        power_w_at_1au=10_000.0,
+        distance_au=1.0,
+        efficiency=0.6,
+    )
+    far = sep_transfer(
+        dv,
+        isp_s=3000.0,
+        dry_mass_kg=1000.0,
+        power_w_at_1au=10_000.0,
+        distance_au=CERES,
+        efficiency=0.6,
+    )
     assert far.power_at_distance_w < near.power_at_distance_w
     assert far.trip_time_days > near.trip_time_days
 
@@ -79,22 +89,23 @@ def test_sep_trip_time_grows_with_distance():
 def test_sep_propellant_round_trips_launch_economics():
     # propellant_mass / wet_mass must equal launch-economics propellant_fraction for the same (dv, Isp), a single source of truth for Tsiolkovsky.
     dv, isp, dry = 5655.8, 3000.0, 1000.0
-    r = sep_transfer(dv, isp_s=isp, dry_mass_kg=dry,
-                     power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6)
+    r = sep_transfer(
+        dv, isp_s=isp, dry_mass_kg=dry, power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6
+    )
     wet = dry + r.propellant_mass_kg
     ve = isp * 9.80665
-    assert r.propellant_mass_kg / wet == pytest.approx(
-        le_propellant_fraction(dv, ve), rel=1e-9
-    )
+    assert r.propellant_mass_kg / wet == pytest.approx(le_propellant_fraction(dv, ve), rel=1e-9)
 
 
 def test_sep_propellant_far_below_chemical():
     # High-Isp SEP uses a fraction of the reaction mass a chemical stage would for the same Δv; compare propellant per kg of dry mass.
     dv, dry = 5655.8, 1000.0
-    sep = sep_transfer(dv, isp_s=3000.0, dry_mass_kg=dry,
-                       power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6)
-    chem = sep_transfer(dv, isp_s=450.0, dry_mass_kg=dry,
-                        power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6)
+    sep = sep_transfer(
+        dv, isp_s=3000.0, dry_mass_kg=dry, power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6
+    )
+    chem = sep_transfer(
+        dv, isp_s=450.0, dry_mass_kg=dry, power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6
+    )
     ratio = sep.propellant_mass_kg / chem.propellant_mass_kg
     # SEP reaction mass is well under a fifth of the chemical case here.
     assert ratio < 0.2
@@ -102,8 +113,14 @@ def test_sep_propellant_far_below_chemical():
 
 
 def test_zero_delta_v_means_zero_propellant_and_time():
-    r = sep_transfer(0.0, isp_s=3000.0, dry_mass_kg=1000.0,
-                     power_w_at_1au=10_000.0, distance_au=1.0, efficiency=0.6)
+    r = sep_transfer(
+        0.0,
+        isp_s=3000.0,
+        dry_mass_kg=1000.0,
+        power_w_at_1au=10_000.0,
+        distance_au=1.0,
+        efficiency=0.6,
+    )
     assert r.propellant_mass_kg == 0.0  # exp(0) - 1 = 0
     assert r.trip_time_days == 0.0
 

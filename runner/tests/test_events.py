@@ -8,13 +8,17 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-
 from vn_runner.events import Emitter, events_path, read_events
 from vn_runner.spec import RunSpec
 
 
 def _spec(**kw) -> RunSpec:
-    base = dict(name="demo", module="spine", entry="experiments.measure:run_measurement", description="d")
+    base = {
+        "name": "demo",
+        "module": "spine",
+        "entry": "experiments.measure:run_measurement",
+        "description": "d",
+    }
     base.update(kw)
     return RunSpec(**base)
 
@@ -42,7 +46,9 @@ def test_log_is_append_only_and_never_rewritten(tmp_path: Path):
     for i in range(5):
         e.emit("step_done", index=i)
     evs = read_events("demo", tmp_path)
-    assert [x["payload"]["index"] for x in evs] == [0, 1, 2, 3, 4], "earlier events must survive later ones"
+    assert [x["payload"]["index"] for x in evs] == [0, 1, 2, 3, 4], (
+        "earlier events must survive later ones"
+    )
     # A second Emitter over the same run appends rather than truncating, which is what makes forked workers safe.
     Emitter(_spec(), tmp_path).emit("step_done", index=5)
     assert len(read_events("demo", tmp_path)) == 6
@@ -60,7 +66,10 @@ def test_digit_runs_in_type_would_collapse_so_detail_belongs_in_siblings(tmp_pat
     e = Emitter(_spec(), tmp_path)
     e.emit("invariant_violation", check="mass_closure", value=1.03)
     e.emit("invariant_violation", check="mass_closure", value=42.0)
-    sigs = {(x["severity"], re.sub(r"\d+", "N", x["payload"]["type"])) for x in read_events("demo", tmp_path)}
+    sigs = {
+        (x["severity"], re.sub(r"\d+", "N", x["payload"]["type"]))
+        for x in read_events("demo", tmp_path)
+    }
     assert len(sigs) == 1, "varying values must not change the classification signature"
 
 
@@ -76,7 +85,9 @@ def test_run_start_records_whether_invariants_could_fire(tmp_path: Path):
 
 
 def test_run_start_records_the_config_that_shaped_the_run(tmp_path: Path):
-    spec = _spec(runtime={"workers": 2, "optimize": True, "backends": {"rust": False, "njit": True}})
+    spec = _spec(
+        runtime={"workers": 2, "optimize": True, "backends": {"rust": False, "njit": True}}
+    )
     Emitter(spec, tmp_path).run_start()
     p = read_events("demo", tmp_path)[0]["payload"]
     assert p["workers"] == 2

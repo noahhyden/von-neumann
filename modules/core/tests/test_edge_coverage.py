@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.ode import solve
 from vn_core.ode.common import output_targets
 from vn_core.uq import (
@@ -21,7 +20,6 @@ from vn_core.uq import (
 from vn_core.uq.distributions import _erfinv
 from vn_core.uq.sample import _quantile_of_sorted
 
-
 # --- distributions -------------------------------------------------------------
 
 
@@ -32,7 +30,13 @@ def test_fixed_mean_and_quantile():
 
 
 def test_quantile_rejects_out_of_range():
-    for d in (Fixed(1.0), Uniform(0.0, 1.0), Normal(0.0, 1.0), LogUniform(1.0, 2.0), LogNormal(1.0, 1.2)):
+    for d in (
+        Fixed(1.0),
+        Uniform(0.0, 1.0),
+        Normal(0.0, 1.0),
+        LogUniform(1.0, 2.0),
+        LogNormal(1.0, 1.2),
+    ):
         with pytest.raises(ValueError, match="in \\[0, 1\\)"):
             d.quantile(1.0)
         with pytest.raises(ValueError, match="in \\[0, 1\\)"):
@@ -174,7 +178,9 @@ def test_pce_control_variate_rejects_bad_inputs():
     with pytest.raises(ValueError, match="n must be >= 1"):
         pce_control_variate({"a": Uniform(0.0, 1.0)}, lambda s: s["a"], degree=2, n=0, seed=1)
     with pytest.raises(ValueError, match="nan/inf"):
-        pce_control_variate({"a": Uniform(0.0, 1.0)}, lambda s: float("inf"), degree=2, n=10, seed=1)
+        pce_control_variate(
+            {"a": Uniform(0.0, 1.0)}, lambda s: float("inf"), degree=2, n=10, seed=1
+        )
 
 
 def test_pce_recurrence_and_basis_reject_unknown_family():
@@ -209,7 +215,7 @@ def test_pce_control_variate_rejects_nonfinite_in_residual_mc():
     from vn_core.uq import pce_control_variate
 
     # Finite on the (interior) quadrature nodes, but +inf on the tail an MC sample hits:
-    f = lambda s: (float("inf") if s["a"] > 0.99 else s["a"])  # noqa: E731
+    f = lambda s: float("inf") if s["a"] > 0.99 else s["a"]  # noqa: E731
     with pytest.raises(ValueError, match="nan/inf"):
         pce_control_variate({"a": Uniform(0.0, 1.0)}, f, degree=2, n=200, seed=3)
 
@@ -219,8 +225,11 @@ def test_sobol_bootstrap_skips_degenerate_resamples():
 
     # A binary finding with a tiny design and many bootstrap resamples: some resamples have zero variance, exercising the empty-vals fallback.
     r = sobol_total_order(
-        {"x": Uniform(0.0, 1.0)}, lambda s: 1.0 if s["x"] > 0.5 else 0.0,
-        n=3, seed=1, bootstrap=300,
+        {"x": Uniform(0.0, 1.0)},
+        lambda s: 1.0 if s["x"] > 0.5 else 0.0,
+        n=3,
+        seed=1,
+        bootstrap=300,
     )
     assert r.ci_method == "bootstrap"
     assert r.variance > 0.0

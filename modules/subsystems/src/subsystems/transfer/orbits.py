@@ -40,9 +40,7 @@ class HohmannResult:
     def __post_init__(self) -> None:
         # [inv:tr-hohmann] dv_total is a magnitude sum (>= 0) over a positive transfer time; dv1/dv2 signs are meaningful and not constrained.
         if self.dv_total_m_s < 0:
-            raise ValueError(
-                f"[inv:tr-hohmann] dv_total_m_s={self.dv_total_m_s} must be >= 0"
-            )
+            raise ValueError(f"[inv:tr-hohmann] dv_total_m_s={self.dv_total_m_s} must be >= 0")
         eps = 1e-9 * (abs(self.dv1_m_s) + abs(self.dv2_m_s) + 1.0)
         expected_total = abs(self.dv1_m_s) + abs(self.dv2_m_s)
         if abs(self.dv_total_m_s - expected_total) > eps:

@@ -24,9 +24,7 @@ ARRAY_EFFICIENCY_DIST: Distribution = SOLAR_CELL_EFFICIENCY_DIST
 DELTA_V_M_S_DIST: Distribution = DELTA_V_SURFACE_TO_LEO_DIST
 SPECIFIC_IMPULSE_S_DIST: Distribution = ISP_LOX_RP1_DIST
 COST_PER_KG_USD_DIST: Distribution = LAUNCH_COST_FALCON_9_DIST
-COMPUTE_EFFICIENCY_FLOPS_PER_W_DIST_MISSION: Distribution = (
-    COMPUTE_EFFICIENCY_FLOPS_PER_W_DIST
-)
+COMPUTE_EFFICIENCY_FLOPS_PER_W_DIST_MISSION: Distribution = COMPUTE_EFFICIENCY_FLOPS_PER_W_DIST
 
 # Mission-level design choices: Fixed at the point of the scenario choice, changed here in the same commit when the scenario changes them.
 ARRAY_POWER_AT_1AU_DIST: Distribution = Fixed(DEFAULT_ARRAY_POWER_AT_1AU_W)

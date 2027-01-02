@@ -1,9 +1,8 @@
 """Power allocation and compute conversion. Assert the accounting and edges."""
 
 import pytest
-from pydantic import ValidationError
-
 from power_budget.budget import PowerBudget, compute_capacity_flops
+from pydantic import ValidationError
 
 
 def test_allocations_split_the_total():
@@ -49,7 +48,9 @@ def test_nonpositive_total_rejected():
 def test_compute_capacity_scales_with_power_and_efficiency():
     # 250 W of compute at 1e11 FLOPS/W -> 2.5e13 FLOPS.
     assert compute_capacity_flops(250.0, 1e11) == pytest.approx(2.5e13)
-    assert compute_capacity_flops(500.0, 1e11) == pytest.approx(2 * compute_capacity_flops(250.0, 1e11))
+    assert compute_capacity_flops(500.0, 1e11) == pytest.approx(
+        2 * compute_capacity_flops(250.0, 1e11)
+    )
 
 
 def test_compute_capacity_rejects_bad_inputs():

@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from subsystems.thermal.thermal import (
     DEFAULT_EMISSIVITY,
     ISS_HEAT_REJECTION_PER_LOOP_KW,
@@ -30,18 +29,21 @@ def _mass_per_kw_closed_form(
 
 # ---------- (2) point value: mass_per_kw matches the closed form ----------
 
+
 @pytest.mark.parametrize("temp_k", [200.0, 300.0, 533.0, 800.0])
 @pytest.mark.parametrize("emissivity", [0.5, 0.8, 1.0])
 @pytest.mark.parametrize("sides", [1, 2])
 def test_mass_per_kw_matches_closed_form(temp_k, emissivity, sides):
     mu = RADIATOR_SPECIFIC_MASS_KG_M2
-    got = mass_per_kw_kg(temp_k, emissivity=emissivity, sink_temp_k=0.0, sides=sides,
-                         specific_mass_kg_m2=mu)
+    got = mass_per_kw_kg(
+        temp_k, emissivity=emissivity, sink_temp_k=0.0, sides=sides, specific_mass_kg_m2=mu
+    )
     expected = _mass_per_kw_closed_form(temp_k, emissivity, mu, 0.0, sides)
     assert got == pytest.approx(expected, rel=1e-12)
 
 
 # ---------- (4) leverage ratio -> (T_h/T_c)^4 in the deep-space limit ----------
+
 
 @pytest.mark.parametrize("t_cold,t_hot", [(300.0, 533.0), (250.0, 500.0), (300.0, 600.0)])
 def test_leverage_ratio_is_temp_ratio_to_the_fourth(t_cold, t_hot):
@@ -58,6 +60,7 @@ def test_headline_530_over_300_is_about_ten():
 
 # ---------- (3) the cancellation: leverage is invariant to eps, mu, sides, load ----------
 
+
 def test_leverage_ratio_independent_of_emissivity_areal_mass_sides():
     """The structural result: only the temperatures set the leverage."""
     t_cold, t_hot = 300.0, 533.0
@@ -65,10 +68,12 @@ def test_leverage_ratio_independent_of_emissivity_areal_mass_sides():
     for eps in (0.4, 0.8, 1.0):
         for mu in (3.0, 7.5, 12.0):
             for sides in (1, 2):
-                cold = mass_per_kw_kg(t_cold, emissivity=eps, sides=sides,
-                                      specific_mass_kg_m2=mu, sink_temp_k=0.0)
-                hot = mass_per_kw_kg(t_hot, emissivity=eps, sides=sides,
-                                     specific_mass_kg_m2=mu, sink_temp_k=0.0)
+                cold = mass_per_kw_kg(
+                    t_cold, emissivity=eps, sides=sides, specific_mass_kg_m2=mu, sink_temp_k=0.0
+                )
+                hot = mass_per_kw_kg(
+                    t_hot, emissivity=eps, sides=sides, specific_mass_kg_m2=mu, sink_temp_k=0.0
+                )
                 ratio = cold / hot
                 if baseline is None:
                     baseline = ratio
@@ -90,6 +95,7 @@ def test_leverage_ratio_independent_of_heat_load():
 
 # ---------- (5) sink correction: a warm sink widens the hot radiator's lead ----------
 
+
 def test_warm_sink_increases_the_leverage():
     t_cold, t_hot = 300.0, 533.0
     pure = (t_hot / t_cold) ** 4
@@ -99,9 +105,7 @@ def test_warm_sink_increases_the_leverage():
         hot = mass_per_kw_kg(t_hot, sink_temp_k=t_sink)
         ratio = cold / hot
         # closed form (3)
-        assert ratio == pytest.approx(
-            (t_hot**4 - t_sink**4) / (t_cold**4 - t_sink**4), rel=1e-12
-        )
+        assert ratio == pytest.approx((t_hot**4 - t_sink**4) / (t_cold**4 - t_sink**4), rel=1e-12)
         if t_sink > 0.0:
             assert ratio > pure  # (5): warm sink helps the hot radiator more
             assert ratio >= prev - 1e-9  # monotone non-decreasing in the sink
@@ -118,11 +122,12 @@ def test_leverage_diverges_as_cold_radiator_approaches_its_sink():
         hot = mass_per_kw_kg(t_hot, sink_temp_k=t_sink)
         ratios.append(cold / hot)
     # Strictly increasing and unbounded as t_cold -> t_sink+.
-    assert all(b > a for a, b in zip(ratios, ratios[1:]))
+    assert all(b > a for a, b in zip(ratios, ratios[1:], strict=False))
     assert ratios[-1] > 1e3
 
 
 # ---------- limit: equal temperatures give leverage 1 ----------
+
 
 def test_equal_temperatures_give_unit_leverage():
     for t in (300.0, 533.0):
@@ -130,6 +135,7 @@ def test_equal_temperatures_give_unit_leverage():
 
 
 # ---------- #15 ISS anchor: closed form reproduces sim AND flight hardware ----------
+
 
 def test_iss_anchor_closed_form_matches_sim_and_flight_hardware():
     load_w = ISS_HEAT_REJECTION_PER_LOOP_KW * 1000.0
@@ -146,6 +152,5 @@ def test_iss_anchor_closed_form_matches_sim_and_flight_hardware():
 
 def test_default_emissivity_is_the_flight_value():
     # The ISS anchor and the ~10x leverage both quote eps 0.8 - the module default.
-    assert DEFAULT_EMISSIVITY == pytest.approx(0.8)
-    assert math.isclose(mass_per_kw_kg(300.0),
-                        mass_per_kw_kg(300.0, emissivity=DEFAULT_EMISSIVITY))
+    assert pytest.approx(0.8) == DEFAULT_EMISSIVITY
+    assert math.isclose(mass_per_kw_kg(300.0), mass_per_kw_kg(300.0, emissivity=DEFAULT_EMISSIVITY))

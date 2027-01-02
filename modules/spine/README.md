@@ -25,17 +25,19 @@ The payoff is a quantitative answer to *which constraint binds at which scale*:
 
 - The derived copy time (~582 days for the lunar-regolith seed) **is the fleet's doubling
   clock** - at fleet scale, transit is days, so build time governs.
-- The **same** dwell is a vanishing fraction of the galactic fill: ~8e-7 of a ~2-million-year
-  powered fill. Interstellar transit dominates by orders of magnitude.
+- The **same** dwell is a vanishing fraction of the galactic fill: one copy is ~8e-7 of a
+  ~2-million-year powered fill, and paying it at every settlement slows that fill by ~1.5e-5.
+  Interstellar transit dominates by orders of magnitude.
 - The dwell tax is ordered by speed and small at every speed. Measured A/B over a 24-seed
   ensemble (`experiments/measure.py`), the nearest-slingshot tax is a resolved median of ~0.32%
   of exploration time; the max-boost tax is positive but within seed noise at the field size we
-  can afford; the powered tax (~8.5e-7) is knowable only analytically. Faster transit shrinks the
+  can afford; the powered tax (~1.5e-5) is a single deterministic field, too small for an ensemble to resolve. Faster transit shrinks the
   hop time the dwell competes with, so the faster policy pays the larger (still negligible) tax.
 - The result survives *not knowing* the copy time. Because the copy cadence is a lunar-factory
   proxy for a probe with no sourced bill of materials, the finding is stated as a robustness
-  margin: the powered dwell stays under 1% of the fill until the copy time is ~15,000x nominal, so
-  an error of four orders of magnitude in the build cadence does not change the verdict.
+  margin: the powered fill slows by under 1% until the copy time is a few hundred times nominal, so
+  an error of two orders of magnitude in the build cadence does not change the verdict. The
+  margin is only about 3x for the nearest-slingshot front.
 
 So the manufacturing cadence that is *the* constraint on a local fleet is a rounding error on
 galactic exploration. That is the cross-scale story the individual modules could not tell on
@@ -54,11 +56,11 @@ margin, the one-clock audit, the ensemble tax) are implemented under `experiment
 ```python
 from spine import SpineScenario, run_spine, measure_dwell_tax, derive_settle_time_years
 
-sc = SpineScenario.default()                 # the shared, sourced lunar-regolith factory
-result = run_spine(sc)                        # all three scales, one factory
-print(result.verdict)                         # plain-language cross-scale summary
+sc = SpineScenario.default()  # the shared, sourced lunar-regolith factory
+result = run_spine(sc)  # all three scales, one factory
+print(result.verdict)  # plain-language cross-scale summary
 
-tax = measure_dwell_tax(                       # direct A/B of the dwell's galactic cost
+tax = measure_dwell_tax(  # direct A/B of the dwell's galactic cost
     SpineScenario.default(policy="slingshot_nearest")
 )
 ```

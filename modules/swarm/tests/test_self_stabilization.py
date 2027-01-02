@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import pytest
-
-from swarm import SwarmParams, initial_state, simulate_swarm
+from swarm import SwarmParams, initial_state
 from swarm.models import SwarmState
-from vn_core.rng import next_float, seed_state
 from swarm.sim import step_event
-
+from vn_core.rng import next_float, seed_state
 
 # ---------- Legality predicate ----------
+
 
 def is_legal_swarm(history: list[tuple[float, int, int]], n_stars: int) -> bool:
     """Legality on a small history of (year, settled_count, in_flight) tuples."""
@@ -32,6 +30,7 @@ def _snapshot(state: SwarmState) -> tuple[float, int, int]:
 
 
 # ---------- Perturbations ----------
+
 
 def _shuffled_indices(items: list, rng: int) -> tuple[list, int]:
     arr = list(items)
@@ -82,6 +81,7 @@ def pert_sw_retarget_cap_shock(state: SwarmState, rng: int, max_retargets: int) 
 
 # ---------- Convergence driver ----------
 
+
 @dataclass(frozen=True)
 class Convergence:
     converged: bool
@@ -112,20 +112,24 @@ def _run_stabilization(
             break
     ok = is_legal_swarm(history[-window_size:], params.n_stars)
     return Convergence(
-        ok, state.year if ok else None,
-        state.settled_count, len(state.probes),
+        ok,
+        state.year if ok else None,
+        state.settled_count,
+        len(state.probes),
     )
 
 
 # ---------- Fixtures ----------
 
+
 def _params(**overrides) -> SwarmParams:
-    base = dict(n_stars=200, offspring_per_settlement=2, stepping="event")
+    base = {"n_stars": 200, "offspring_per_settlement": 2, "stepping": "event"}
     base.update(overrides)
     return SwarmParams(**base)
 
 
 # ---------- Sanity: unperturbed baseline is legal ----------
+
 
 def test_baseline_swarm_is_legal():
     params = _params()
@@ -139,18 +143,22 @@ def test_baseline_swarm_is_legal():
 
 # ---------- Positive: moderate star-loss recovers ----------
 
+
 def test_moderate_star_loss_recovers():
     params = _params(n_stars=200, offspring_per_settlement=4)
+
     # Warm up first, then delete a fraction of the in-flight probes.
     def perturb(state, rng):
         for _ in range(10):
             step_event(state, _params_stub := params)
         pert_sw_star_loss(state, rng, 0.5)
+
     result = _run_stabilization(perturb, params, seed=2)
     assert result.converged
 
 
 # ---------- Threshold sweep: convergence time is monotone in settle-loss frac ----------
+
 
 def test_settle_loss_convergence_time_monotone():
     params = _params(n_stars=200, offspring_per_settlement=4)
@@ -158,14 +166,16 @@ def test_settle_loss_convergence_time_monotone():
     fracs = [0.1, 0.3, 0.5]
     times = []
     for f in fracs:
+
         def perturb(state, rng, f=f):
             for _ in range(20):
                 step_event(state, params)
             pert_sw_settle_loss(state, rng, f)
+
         result = _run_stabilization(perturb, params, seed=3)
         assert result.converged, f"frac={f} did not converge"
         times.append(result.convergence_year)
-    for a, b, fa, fb in zip(times, times[1:], fracs, fracs[1:]):
+    for a, b, fa, fb in zip(times, times[1:], fracs, fracs[1:], strict=False):
         # Recovery should not be strictly faster with a worse perturbation.
         assert b >= a - 1e5, (
             f"convergence-year should not decrease with worse perturbation; "
@@ -175,12 +185,14 @@ def test_settle_loss_convergence_time_monotone():
 
 # ---------- Honest null: killing every in-flight probe pre-launch cannot progress ----------
 
+
 def test_kill_all_probes_before_settlement_cannot_progress():
     """If we kill every in-flight probe before any settlement, no more events can fire."""
     params = _params(n_stars=200, offspring_per_settlement=2)
 
     def perturb(state, rng):
         pert_sw_star_loss(state, rng, 1.0)
+
     result = _run_stabilization(perturb, params, seed=4)
     # Only the origin star (if any) has been settled by initial_state.
     assert result.final_in_flight == 0
@@ -190,6 +202,7 @@ def test_kill_all_probes_before_settlement_cannot_progress():
 
 # ---------- Retarget-cap shock: probes near cap still make some progress or retire ----------
 
+
 def test_retarget_cap_shock_bounded_behavior():
     params = _params(n_stars=200, offspring_per_settlement=2, max_retargets=8)
 
@@ -198,12 +211,14 @@ def test_retarget_cap_shock_bounded_behavior():
         for _ in range(20):
             step_event(state, params)
         pert_sw_retarget_cap_shock(state, rng, params.max_retargets)
+
     result = _run_stabilization(perturb, params, seed=5)
     # Either the swarm continues (settled_count grew past the warmup), or it retires cleanly (no runaway retargeting past the cap).
     assert result.final_settled >= 1
 
 
 # ---------- Determinism: same seed reproduces the run ----------
+
 
 def test_swarm_stabilization_is_deterministic():
     params = _params(n_stars=200, offspring_per_settlement=2)
@@ -212,6 +227,7 @@ def test_swarm_stabilization_is_deterministic():
         for _ in range(10):
             step_event(state, params)
         pert_sw_star_loss(state, rng, 0.3)
+
     a = _run_stabilization(perturb, params, seed=7)
     b = _run_stabilization(perturb, params, seed=7)
     assert a.converged == b.converged

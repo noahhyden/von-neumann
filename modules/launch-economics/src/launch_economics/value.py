@@ -10,9 +10,7 @@ PLATINUM_ANNUAL_PRODUCTION_T: float = 175.0
 PSYCHE_QUOTED_VALUE_USD: float = 1.0e19
 
 
-def output_value_launch_avoided_usd(
-    local_mass_produced_kg: float, cost_per_kg_usd: float
-) -> float:
+def output_value_launch_avoided_usd(local_mass_produced_kg: float, cost_per_kg_usd: float) -> float:
     """Value returned as launch cost avoided: mass built in place x $/kg-in-orbit."""
     if local_mass_produced_kg < 0:
         raise ValueError("local_mass_produced_kg must be non-negative")

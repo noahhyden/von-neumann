@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import numpy as np
-
-import math
 from dataclasses import dataclass, field
 from typing import Literal
 
+import numpy as np
 from pydantic import BaseModel, Field
 from vn_core.constants import KM_PER_PARSEC, SECONDS_PER_JULIAN_YEAR, SPEED_OF_LIGHT_KM_S
 
@@ -39,7 +37,9 @@ class SwarmParams(BaseModel):
 
     n_stars: int = Field(gt=1, default=500)
     density_stars_per_pc3: float = Field(
-        gt=0, default=1.0, description="uniform stellar density (Nicholson & Forgan use 1 star/pc^3)"
+        gt=0,
+        default=1.0,
+        description="uniform stellar density (Nicholson & Forgan use 1 star/pc^3)",
     )
     periodic: bool = Field(
         default=False,
@@ -47,7 +47,10 @@ class SwarmParams(BaseModel):
         "edge control (M1) - removes boundary stars so the with-N tax trend has no edge artifact",
     )
     probe_speed_c: float = Field(
-        gt=0, le=1, default=3e-5, description="powered cruise speed, fraction of c (N&F: 3e-5 c ≈ 9 km/s)"
+        gt=0,
+        le=1,
+        default=3e-5,
+        description="powered cruise speed, fraction of c (N&F: 3e-5 c ≈ 9 km/s)",
     )
     offspring_per_settlement: int = Field(
         ge=0, default=2, description="probes launched from each newly settled star"
@@ -56,26 +59,42 @@ class SwarmParams(BaseModel):
         ge=0, default=0.0, description="dwell to build offspring before they depart [ESTIMATE]"
     )
     dt_years: float = Field(
-        gt=0, default=5000.0, description="fixed timestep (stepping='fixed'); keep ≲ mean hop time (~1e5 yr at defaults)"
+        gt=0,
+        default=5000.0,
+        description="fixed timestep (stepping='fixed'); keep ≲ mean hop time (~1e5 yr at defaults)",
     )
     stepping: Stepping = Field(
-        default="fixed", description="time-stepping: fixed (constant dt) | event (jump to next arrival, dt-independent)"
+        default="fixed",
+        description="time-stepping: fixed (constant dt) | event (jump to next arrival, dt-independent)",
     )
-    max_years: float = Field(gt=0, default=50_000_000.0, description="safety cap; the run ends when the front does")
+    max_years: float = Field(
+        gt=0, default=50_000_000.0, description="safety cap; the run ends when the front does"
+    )
 
     # --- slingshot dynamics (ROADMAP §4; N&F 2013). Default 'powered' = no slingshots. ---
-    policy: Policy = Field(default="powered", description="target/travel policy: powered | slingshot_nearest | slingshot_maxboost")
+    policy: Policy = Field(
+        default="powered",
+        description="target/travel policy: powered | slingshot_nearest | slingshot_maxboost",
+    )
     star_speed_km_s: float = Field(
-        gt=0, default=220.0, description="[ESTIMATE] mean stellar speed (galactic rotation ~220 km/s; paper defers to Forgan+2012)"
+        gt=0,
+        default=220.0,
+        description="[ESTIMATE] mean stellar speed (galactic rotation ~220 km/s; paper defers to Forgan+2012)",
     )
     star_speed_dispersion_km_s: float = Field(
-        ge=0, default=40.0, description="[ESTIMATE] spread in stellar speeds (thin-disc dispersion ~30-40 km/s)"
+        ge=0,
+        default=40.0,
+        description="[ESTIMATE] spread in stellar speeds (thin-disc dispersion ~30-40 km/s)",
     )
     escape_velocity_km_s: float = Field(
-        gt=0, default=617.5, description="stellar escape velocity for the slingshot cap; solar sqrt(2GM/R) (derived, see REFERENCES.md)"
+        gt=0,
+        default=617.5,
+        description="stellar escape velocity for the slingshot cap; solar sqrt(2GM/R) (derived, see REFERENCES.md)",
     )
     max_boost_candidates: int = Field(
-        ge=1, default=30, description="[ESTIMATE] max-boost policy scans this many nearest unsettled stars"
+        ge=1,
+        default=30,
+        description="[ESTIMATE] max-boost policy scans this many nearest unsettled stars",
     )
     speed_cap_c: float = Field(
         gt=0, le=1, default=0.05, description="[ESTIMATE] sanity ceiling on accumulated probe speed"
@@ -83,18 +102,24 @@ class SwarmParams(BaseModel):
 
     # --- light-speed-limited coordination (FRONTIER #1). Default 'instant' = perfect info. ---
     coordination: Coordination = Field(
-        default="instant", description="knowledge regime: instant (perfect global info) | lightspeed (news travels at c)"
+        default="instant",
+        description="knowledge regime: instant (perfect global info) | lightspeed (news travels at c)",
     )
     max_retargets: int = Field(
-        ge=0, default=8, description="[ESTIMATE] cap on re-target hops before a probe is retired as wasted (bounds stale-view bounce chains)"
+        ge=0,
+        default=8,
+        description="[ESTIMATE] cap on re-target hops before a probe is retired as wasted (bounds stale-view bounce chains)",
     )
 
     # --- clumpy (non-uniform) star field (FRONTIER #1 robustness: does tax = Lambda survive a non-uniform field, where hop length and local claim rate correlate?).
     n_clumps: int | None = Field(
-        default=None, description="clumpy field: number of Thomas cluster centres (None = uniform cube, the default and all prior behaviour)"
+        default=None,
+        description="clumpy field: number of Thomas cluster centres (None = uniform cube, the default and all prior behaviour)",
     )
     clump_sigma_frac: float = Field(
-        gt=0, default=0.15, description="[ESTIMATE] cluster scatter radius as a fraction of box side; read only when n_clumps is set (large -> uniform limit)"
+        gt=0,
+        default=0.15,
+        description="[ESTIMATE] cluster scatter radius as a fraction of box side; read only when n_clumps is set (large -> uniform limit)",
     )
 
     @property
@@ -115,8 +140,12 @@ class Probe:
     target: int
     arrive_year: float
     speed_pc_yr: float
-    retargets: int = 0  # how many times this probe has lost a race and re-aimed (capped by max_retargets)
-    hop_len_pc: float = 0.0  # length of the hop this probe is currently flying (its launch/re-aim distance)
+    retargets: int = (
+        0  # how many times this probe has lost a race and re-aimed (capped by max_retargets)
+    )
+    hop_len_pc: float = (
+        0.0  # length of the hop this probe is currently flying (its launch/re-aim distance)
+    )
     # Launch position and year of the current hop, read only by coordination="inflight" to interpolate the probe's mid-flight position.
     from_x: float = 0.0
     from_y: float = 0.0
@@ -176,7 +205,9 @@ class SwarmState:
     by_target: dict[int, list[int]] = field(default_factory=dict)
     # --- coordination observability (the cost of no-coordination; 0 unless probes race) ---
     total_arrivals: int = 0  # every probe arrival processed
-    wasted_arrivals: int = 0  # arrivals landing on an already-(truly-)settled star (redundant trips)
+    wasted_arrivals: int = (
+        0  # arrivals landing on an already-(truly-)settled star (redundant trips)
+    )
     retarget_count: int = 0  # total re-target events (a lost race that re-aimed)
     # Redundant travel distance (pc): the common currency across coordination modes.
     wasted_travel_pc: float = 0.0

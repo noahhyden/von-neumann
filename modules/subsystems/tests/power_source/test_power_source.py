@@ -3,12 +3,9 @@
 import math
 
 import pytest
-
 from subsystems.power_source.power_source import (
     FISSION_SPECIFIC_POWER_W_PER_KG,
     GPHS_RTG_SPECIFIC_POWER_W_PER_KG,
-    PU238_PER_GPHS_RTG_KG,
-    SOLAR_SPECIFIC_POWER_1AU_W_PER_KG,
     choose_source,
     crossover_distance_au,
     fission_reactor_radiator,

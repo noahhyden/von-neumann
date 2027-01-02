@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
 from closure_sim.closure import compute_closure
 from multi_probe.fleet import params_from_factory, time_to_build_one_copy_days
-
 from spine import (
     DAYS_PER_JULIAN_YEAR,
     SpineScenario,
@@ -46,7 +44,9 @@ def test_settle_time_is_derived_from_the_factory_not_guessed(scenario: SpineScen
 def test_derived_dwell_depends_only_on_the_factory(scenario: SpineScenario) -> None:
     # It is a property of the factory, so the galaxy knobs (policy, star count) must not change it.
     powered = derive_settle_time_years(SpineScenario.default(policy="powered", n_stars=800))
-    sling = derive_settle_time_years(SpineScenario.default(policy="slingshot_nearest", n_stars=1600))
+    sling = derive_settle_time_years(
+        SpineScenario.default(policy="slingshot_nearest", n_stars=1600)
+    )
     assert powered == pytest.approx(sling)
 
 

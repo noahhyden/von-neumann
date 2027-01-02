@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from power_budget.physics import (
     BOLTZMANN_J_PER_K,
     BRAIN_COMPUTE_FLOPS_ESTIMATE,
@@ -44,7 +43,7 @@ def test_max_bit_operations_per_joule_is_inverse_of_landauer():
 
 
 def test_brain_power_scale():
-    assert HUMAN_BRAIN_POWER_W == pytest.approx(20.0)
+    assert pytest.approx(20.0) == HUMAN_BRAIN_POWER_W
 
 
 def test_brain_equivalents():

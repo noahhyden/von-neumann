@@ -30,9 +30,7 @@ def required_compute_band() -> ComputeDemandBand:
     )
 
 
-def required_compute_power_w(
-    required_flops: float, efficiency_flops_per_w: float
-) -> float:
+def required_compute_power_w(required_flops: float, efficiency_flops_per_w: float) -> float:
     """Electrical power (W) to run required compute: required_flops / efficiency."""
     if required_flops <= 0:
         raise ValueError("required_flops must be positive")

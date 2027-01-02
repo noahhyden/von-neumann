@@ -1,7 +1,5 @@
 """isru.distributions: sourced spreads for every REFERENCES.md number."""
 
-import pytest
-
 from subsystems.isru.closure import LUNAR_REGOLITH_ELEMENT_WT_PCT
 from subsystems.isru.distributions import (
     LUNAR_REGOLITH_ELEMENT_WT_PCT_DIST,
@@ -33,7 +31,7 @@ def test_oxygen_full_chain_uq_reproduces_taylor_carrier_envelope():
     )
     lo, hi = r.error_bar_95
     # The PNAS Normal has such a wide std (5.8 on 24.3) that its 90% CI slightly undershoots the Taylor & Carrier 18-35 lower bound, so the PNAS uncertainty is wider than that envelope on the low end.
-    assert 14 < lo and hi < 35
+    assert lo > 14 and hi < 35
 
 
 def test_metal_moe_band_spans_theoretical_to_closure_sim():

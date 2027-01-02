@@ -129,17 +129,13 @@ def run_mission(scenario: MissionScenario) -> MissionResult:
     # 4. REPLICATE - feed the manufacturing share (kW) to the replication sim, reporting a stall if it is zero since ReplicationParams requires > 0.
     manufacturing_kw = budget.manufacturing_w / 1000.0
     if manufacturing_kw > 0.0:
-        rep = factory.replication.model_copy(
-            update={"available_power_kw": manufacturing_kw}
-        )
+        rep = factory.replication.model_copy(update={"available_power_kw": manufacturing_kw})
         sim = simulate(factory, rep)
         reaches = sim.time_to_target_days is not None
         time_to_target = sim.time_to_target_days
         final_output = sim.final_output_kg_per_day
         doubling = sim.empirical_doubling_time_days
-        binding_regime = (
-            sim.regime_timeline[-1].regime.value if sim.regime_timeline else None
-        )
+        binding_regime = sim.regime_timeline[-1].regime.value if sim.regime_timeline else None
     else:
         reaches = False
         time_to_target = None

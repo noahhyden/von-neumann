@@ -45,9 +45,7 @@ def compute_closure(factory: Factory) -> ClosureReport:
     vitamins.sort(key=lambda v: v.mass_kg, reverse=True)
 
     total_energy = sum(s.build_energy_kwh for s in factory.subsystems)
-    local_energy = sum(
-        s.build_energy_kwh for s in factory.subsystems if s.producible_locally
-    )
+    local_energy = sum(s.build_energy_kwh for s in factory.subsystems if s.producible_locally)
 
     return ClosureReport(
         factory_name=factory.name,

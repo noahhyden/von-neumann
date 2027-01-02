@@ -1,32 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
-      <path d="M44 0H0V44" fill="none" stroke="rgba(228,224,215,0.045)" stroke-width="1"/>
+      <path d="M44 0H0V44" fill="none" stroke="rgba(23,30,26,0.05)" stroke-width="1"/>
     </pattern>
-    <radialGradient id="glow" cx="82%" cy="30%" r="55%">
-      <stop offset="0%" stop-color="#C79A5B" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#C79A5B" stop-opacity="0"/>
-    </radialGradient>
   </defs>
 
-  <rect width="1200" height="630" fill="#171B22"/>
+  <rect width="1200" height="630" fill="#e5e4db"/>
   <rect width="1200" height="630" fill="url(#grid)"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
 
-  <!-- the replication / settlement-front motif: a bronze seed, expanding slate-teal rings -->
+  <!-- the replication / settlement-front motif: a falu-red seed, expanding ocean rings -->
   <g transform="translate(940 300)">
-    <circle r="150" fill="none" stroke="#7FA9B5" stroke-opacity="0.16" stroke-width="2"/>
-    <circle r="100" fill="none" stroke="#7FA9B5" stroke-opacity="0.3" stroke-width="2"/>
-    <circle r="54" fill="none" stroke="#7FA9B5" stroke-opacity="0.58" stroke-width="2.5"/>
-    <circle r="13" fill="#C79A5B"/>
+    <circle r="150" fill="none" stroke="#3b5669" stroke-opacity="0.16" stroke-width="2"/>
+    <circle r="100" fill="none" stroke="#3b5669" stroke-opacity="0.3" stroke-width="2"/>
+    <circle r="54" fill="none" stroke="#3b5669" stroke-opacity="0.58" stroke-width="2.5"/>
+    <circle r="13" fill="#801818"/>
   </g>
 
-  <text x="90" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="26" letter-spacing="6" fill="#929AA6">SELF-REPLICATING SPACE MANUFACTURING</text>
+  <text x="90" y="150" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="26" letter-spacing="6" fill="#5f5d53">SELF-REPLICATING SPACE MANUFACTURING</text>
 
-  <text x="86" y="290" font-family="Georgia, 'Times New Roman', serif" font-weight="600" font-size="92" fill="#E4E0D7">von-neumann</text>
+  <text x="86" y="290" font-family="Georgia, 'Times New Roman', serif" font-weight="500" font-size="92" fill="#171e1a">von-neumann</text>
 
-  <text x="90" y="380" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#E4E0D7">What if you launched one factory,</text>
-  <text x="90" y="428" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#E4E0D7">and it built the rest?</text>
+  <text x="90" y="380" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#171e1a">What if you launched one factory,</text>
+  <text x="90" y="428" font-family="Georgia, 'Times New Roman', serif" font-size="34" fill="#171e1a">and it built the rest?</text>
 
-  <text x="90" y="546" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="23" fill="#929AA6">Small, live, source-checked models - every number traced to research.</text>
+  <text x="90" y="546" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="23" fill="#5f5d53">Small, live, source-checked models - every number traced to research.</text>
 </svg>

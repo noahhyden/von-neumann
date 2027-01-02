@@ -32,9 +32,7 @@ class BuildRateBand:
     def __post_init__(self) -> None:
         # [inv:as-band] low > 0 and low <= anchor <= high; never gated, since a malformed band must not be silently seen in release.
         if self.low_kg_per_day <= 0:
-            raise ValueError(
-                f"[inv:as-band] low_kg_per_day={self.low_kg_per_day} must be > 0"
-            )
+            raise ValueError(f"[inv:as-band] low_kg_per_day={self.low_kg_per_day} must be > 0")
         if not (self.low_kg_per_day <= self.anchor_kg_per_day <= self.high_kg_per_day):
             raise ValueError(
                 f"[inv:as-band] must have low <= anchor <= high; got "
@@ -61,13 +59,7 @@ def machinery_build_rate_kg_per_day(
         raise ValueError("first_pass_yield must be in (0, 1]")
     if hours_per_day <= 0:
         raise ValueError("hours_per_day must be positive")
-    return (
-        manipulators
-        * deposition_rate_kg_per_h
-        * hours_per_day
-        * duty_cycle
-        * first_pass_yield
-    )
+    return manipulators * deposition_rate_kg_per_h * hours_per_day * duty_cycle * first_pass_yield
 
 
 def aasm_implied_rate_kg_per_day(

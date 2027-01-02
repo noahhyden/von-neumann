@@ -167,11 +167,17 @@ def step(state: FleetState, params: FleetParams, dt: float) -> FleetState:
     arrived: list[Probe] = []
     for p in all_probes:
         if p.status == ProbeStatus.TRAVELING and p.arrival_day <= new_day:
-            arrived.append(Probe(p.id, p.distance_au, ProbeStatus.ACTIVE, p.arrival_day, p.built_kg, p.children))
+            arrived.append(
+                Probe(
+                    p.id, p.distance_au, ProbeStatus.ACTIVE, p.arrival_day, p.built_kg, p.children
+                )
+            )
         else:
             arrived.append(p)
 
-    new_state = FleetState(rng=rng, day=new_day, probes=arrived, vitamin_pool_kg=pool, next_id=next_id)
+    new_state = FleetState(
+        rng=rng, day=new_day, probes=arrived, vitamin_pool_kg=pool, next_id=next_id
+    )
     if __debug__:
         _verify_step_invariants(state, new_state, params=params, dt=dt)
     return new_state

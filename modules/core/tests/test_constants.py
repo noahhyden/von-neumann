@@ -5,7 +5,6 @@ import tomllib
 from pathlib import Path
 
 import pytest
-
 from vn_core.constants import (
     BOLTZMANN_J_PER_K,
     DAYS_PER_JULIAN_YEAR,
@@ -62,7 +61,9 @@ def test_c4_both_clocks_trace_to_one_definition():
         (BOLTZMANN_J_PER_K, 1.380649e-23),
     ],
 )
-def test_generated_values_are_bit_identical_to_the_literals_they_replaced(got: float, literal: float) -> None:
+def test_generated_values_are_bit_identical_to_the_literals_they_replaced(
+    got: float, literal: float
+) -> None:
     # Published results depend on these floats exactly; a value that merely rounds the same is not enough.
     assert _bits(got) == _bits(literal)
 

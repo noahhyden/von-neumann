@@ -8,9 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from closure_sim.models import Factory, ReplicationParams, Subsystem
-
 from probe_sim.environment import SolarArray
 from probe_sim.range import is_viable_at, operational_range
 from vn_core.uq.distributions import Fixed, LogNormal, Normal, Uniform
@@ -224,9 +222,7 @@ def test_honest_null_point_answer_is_overconfident():
     threshold_au = 0.63
 
     def d_max(s):
-        return math.sqrt(
-            s["S0"] * s["area_m2"] * s["efficiency"] / s["required_power_w"]
-        )
+        return math.sqrt(s["S0"] * s["area_m2"] * s["efficiency"] / s["required_power_w"])
 
     point = math.sqrt(1360.8 * 200.0 * 0.30 / 208_000.0)
     assert point < threshold_au, "test scenario requires the point answer to say NO"

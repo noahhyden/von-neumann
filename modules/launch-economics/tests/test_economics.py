@@ -1,9 +1,8 @@
 """The self-replication launch payoff: leverage, cost ratio, savings."""
 
 import pytest
-from pydantic import ValidationError
-
 from launch_economics.economics import ReplicationLaunchComparison
+from pydantic import ValidationError
 
 
 def make_case() -> ReplicationLaunchComparison:

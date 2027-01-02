@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.uq.sequences import (
     MAX_HALTON_DIM,
     MAX_SOBOL_DIM,
@@ -13,7 +12,6 @@ from vn_core.uq.sequences import (
     radical_inverse,
     sobol_points,
 )
-
 
 # --- radical inverse / Halton ---------------------------------------------------
 
@@ -202,9 +200,7 @@ def test_sobol_matches_scipy_oracle():
 def test_embedded_table_matches_scipy_direction_numbers():
     # The stronger pin: the embedded direction integers equal scipy's computed direction matrix exactly.
     pytest.importorskip("scipy.stats.qmc", reason="scipy carries the Joe-Kuo numbers")
-    import numpy as np
     from scipy.stats import qmc
-
     from vn_core.uq import sequences as seq
 
     sv = qmc.Sobol(d=MAX_SOBOL_DIM, scramble=False)._sv

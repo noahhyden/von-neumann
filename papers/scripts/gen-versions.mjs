@@ -1,4 +1,4 @@
-// gen-versions.mjs - build frontend/src/papers-versions.ts from git history (issue #7; see papers/README.md).
+// gen-versions.mjs - build frontend/src/papers-versions.ts from versions-frozen.json plus git history since the import (see papers/README.md).
 
 import { readdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,13 +24,6 @@ function git(args) {
   }
 }
 
-/** The GitHub owner/repo, derived from origin, falling back to the known repo. */
-function repoSlug() {
-  const url = git(["remote", "get-url", "origin"]) || "";
-  const m = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/);
-  return m ? m[1] : "noahhyden/von-neumann";
-}
-
 /** The "<slug>/<shortSha>.pdf" paths archived on paper-pdfs; see README, "Reading the PDF archive". */
 function archivedPdfs() {
   for (const ref of PDF_REFS) {
@@ -42,7 +35,9 @@ function archivedPdfs() {
   return new Set();
 }
 
-const GH = repoSlug();
+const SOURCE = "https://github.com/noahhyden/noahhyden.com/tree";
+// Versions from before the import: the import rewrote commit ids, and the archived PDFs carry the old ones.
+const frozen = JSON.parse(readFileSync(join(papersRoot, "versions-frozen.json"), "utf8"));
 const archived = archivedPdfs();
 
 // Discover paper slugs the same way gen-index does: papers/<slug>/paper.json, drafts excluded.
@@ -53,16 +48,18 @@ const slugs = readdirSync(papersRoot, { withFileTypes: true })
   .map((d) => d.name)
   .sort();
 
-/** Versions for one slug, newest first, from commits touching papers/<slug>/. */
+/** Versions for one slug, newest first: commits touching papers/<slug>/ since the import, then the frozen ones. */
 function versionsFor(slug) {
-  // NUL-delimited fields, newline-delimited records: full sha, short sha, author date (YYYY-MM-DD), subject.
-  const out = git(["log", "--date=short", "--format=%H%x00%h%x00%ad%x00%s", "--", `papers/${slug}/`]);
-  if (!out) return [];
+  // NUL-delimited fields, newline-delimited records: full sha, author date (YYYY-MM-DD), subject.
+  const out = git(["log", "--date=short", "--format=%H%x00%ad%x00%s", "HEAD", `^${frozen.importedHead}`, "--", `papers/${slug}/`]);
+  const old = frozen.versions[slug] ?? [];
+  if (!out) return old;
   return out
     .split("\n")
     .filter(Boolean)
     .map((line) => {
-      const [sha, shortSha, date, ...rest] = line.split("\0");
+      const [sha, date, ...rest] = line.split("\0");
+      const shortSha = sha.slice(0, 8); // fixed length: %h grows with the repo and would orphan archived PDFs
       const subject = rest.join("\0"); // a subject can (rarely) contain a NUL-free remainder
       const relPdf = `${slug}/${shortSha}.pdf`;
       const hasPdf = archived.has(relPdf);
@@ -74,10 +71,11 @@ function versionsFor(slug) {
         // Site-root-relative, matching the existing papers/<slug>.pdf convention.
         pdf: `papers/${slug}/${shortSha}.pdf`,
         // Frozen source at this commit, the fallback when no PDF is archived.
-        sourceUrl: `https://github.com/${GH}/tree/${sha}/papers/${slug}`,
+        sourceUrl: `${SOURCE}/${sha}/apps/von-neumann/papers/${slug}`,
         hasPdf,
       };
-    });
+    })
+    .concat(old);
 }
 
 const byslug = {};
@@ -88,11 +86,8 @@ for (const slug of slugs) {
   total += v.length;
 }
 
-if (total === 0) {
-  console.warn(
-    "gen-versions: no git history found (shallow clone or not a repo); emitting an empty manifest. " +
-      "The site will show no version list. In CI, check out with fetch-depth: 0.",
-  );
+if (git(["cat-file", "-e", frozen.importedHead]) === null) {
+  console.warn("gen-versions: the import commit is missing (shallow clone?), so new versions are left out. In CI, check out with fetch-depth: 0.");
 }
 
 const out = `/**

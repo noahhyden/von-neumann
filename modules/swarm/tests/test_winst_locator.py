@@ -7,8 +7,6 @@ import statistics
 from pathlib import Path
 
 import pytest
-
-from swarm import SwarmParams, simulate_swarm
 from experiments.measure import (
     SEEDS,
     _extract_opt,
@@ -20,11 +18,13 @@ from experiments.measure import (
     median_bounce_depth,
     record,
 )
+from swarm import SwarmParams, simulate_swarm
 
 RESULTS = Path(__file__).resolve().parents[1] / "experiments" / "results"
 
 
 # --------------------------------------------------------------------------------------------
+
 
 class TestLocatePlateau:
     def test_plateau_at_second_pair(self) -> None:
@@ -99,6 +99,7 @@ class TestBounceDepth:
 
 # --------------------------------------------------------------------------------------------
 
+
 def _load(name: str) -> dict:
     path = RESULTS / f"{name}.json"
     if not path.exists():
@@ -140,7 +141,7 @@ def test_delta_b_and_delta_tau_are_co_monotone() -> None:
         caps = sorted(block["config"]["caps"])
         b = _b_median_by_cap(block)
         tau = _tau_median_by_cap(block)
-        for k_lo, k_hi in zip(caps, caps[1:]):
+        for k_lo, k_hi in zip(caps, caps[1:], strict=False):
             db = b[k_hi] - b[k_lo]
             dt = tau[k_hi] - tau[k_lo]
             # Neither may fall (while the other rises) by more than the seed-noise floor.
@@ -152,7 +153,6 @@ def test_plateau_pair_has_small_tau_step() -> None:
     """Where Delta b converges (< default threshold), Delta tau is near zero too - the plateau in b IS the plateau in tau."""
     checked = 0
     for label, block in _blocks():
-        caps = sorted(block["config"]["caps"])
         b = _b_median_by_cap(block)
         tau = _tau_median_by_cap(block)
         cap_star = locate_plateau(b, threshold=0.05)
@@ -204,13 +204,14 @@ def test_per_seed_anticorrelation_holds() -> None:
 def _pearson(xs: list[float], ys: list[float]) -> float:
     n = len(xs)
     mx, my = sum(xs) / n, sum(ys) / n
-    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys))
+    cov = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=False))
     sx = sum((x - mx) ** 2 for x in xs) ** 0.5
     sy = sum((y - my) ** 2 for y in ys) ** 0.5
     return cov / (sx * sy)
 
 
 # --------------------------------------------------------------------------------------------
+
 
 def test_instant_sweep_reproduces_committed_records() -> None:
     """The paired-free path runs only the instant baseline; those runs must reproduce the committed base records star-for-star."""
@@ -219,11 +220,21 @@ def test_instant_sweep_reproduces_committed_records() -> None:
     for cap in (8, 16):
         block = d["data"][str(cap)]
         for i in range(2):
-            r = record(simulate_swarm(
-                SwarmParams(n_stars=cfg["n_stars"], policy="powered", probe_speed_c=0.2,
-                            speed_cap_c=0.4, stepping="event", max_retargets=cap,
-                            coordination="instant"),
-                seed=SEEDS[i], record_steps=False))
+            r = record(
+                simulate_swarm(
+                    SwarmParams(
+                        n_stars=cfg["n_stars"],
+                        policy="powered",
+                        probe_speed_c=0.2,
+                        speed_cap_c=0.4,
+                        stepping="event",
+                        max_retargets=cap,
+                        coordination="instant",
+                    ),
+                    seed=SEEDS[i],
+                    record_steps=False,
+                )
+            )
             want = block["per_seed"][i]["base"]
             assert r["wasted_arrivals"] == want["wasted_arrivals"], f"cap={cap} seed{i}"
             assert r["n_stars"] == want["n_stars"]
@@ -251,11 +262,20 @@ def test_locate_plateau_report_end_to_end() -> None:
         bs = [
             bounce_depth(
                 simulate_swarm(
-                    SwarmParams(n_stars=n_stars, policy="powered", probe_speed_c=0.2,
-                                speed_cap_c=0.4, stepping="event", max_retargets=cap,
-                                coordination="instant"),
-                    seed=s, record_steps=False).wasted_arrivals,
-                n_stars)
+                    SwarmParams(
+                        n_stars=n_stars,
+                        policy="powered",
+                        probe_speed_c=0.2,
+                        speed_cap_c=0.4,
+                        stepping="event",
+                        max_retargets=cap,
+                        coordination="instant",
+                    ),
+                    seed=s,
+                    record_steps=False,
+                ).wasted_arrivals,
+                n_stars,
+            )
             for s in seeds
         ]
         assert b_by_cap[cap] == pytest.approx(statistics.median(bs), rel=1e-12)
@@ -263,7 +283,7 @@ def test_locate_plateau_report_end_to_end() -> None:
 
 def test_report_is_deterministic() -> None:
     """Pure seeded fold: two identical calls give identical reports (CLAUDE.md sec 7)."""
-    kw = dict(caps=[8, 16], seeds=SEEDS[:3], threshold=0.05)
+    kw = {"caps": [8, 16], "seeds": SEEDS[:3], "threshold": 0.05}
     assert locate_plateau_report(400, **kw) == locate_plateau_report(400, **kw)
 
 
@@ -277,6 +297,7 @@ def test_report_paired_branch_runs_one_measurement() -> None:
 
 
 # --------------------------------------------------------------------------------------------
+
 
 class TestExtractOpt:
     def test_space_form(self) -> None:
@@ -305,17 +326,37 @@ class TestRunLocatePlateau:
             _run_locate_plateau(["--locate-plateau", "abc"])
 
     def test_happy_path_prints_verdict(self, capsys) -> None:
-        _run_locate_plateau(["--locate-plateau", "400", "--plateau-caps", "8,16",
-                             "--plateau-seeds", "2", "--plateau-threshold", "0.05"])
+        _run_locate_plateau(
+            [
+                "--locate-plateau",
+                "400",
+                "--plateau-caps",
+                "8,16",
+                "--plateau-seeds",
+                "2",
+                "--plateau-threshold",
+                "0.05",
+            ]
+        )
         out = capsys.readouterr().out
         assert "plateau locator: N=400" in out
         assert "cap*" in out
 
     def test_paired_flag_runs_and_prints_tax(self, capsys) -> None:
         # A huge threshold forces cap* = smallest cap so --plateau-paired runs one cheap paired measurement (2 seeds at N=400) and prints the tax line.
-        _run_locate_plateau(["--locate-plateau", "400", "--plateau-caps", "8,16",
-                             "--plateau-seeds", "2", "--plateau-threshold", "1e9",
-                             "--plateau-paired"])
+        _run_locate_plateau(
+            [
+                "--locate-plateau",
+                "400",
+                "--plateau-caps",
+                "8,16",
+                "--plateau-seeds",
+                "2",
+                "--plateau-threshold",
+                "1e9",
+                "--plateau-paired",
+            ]
+        )
         out = capsys.readouterr().out
         assert "cap* = 8" in out
         assert "paired tax at cap 8" in out
@@ -323,11 +364,19 @@ class TestRunLocatePlateau:
 
 class TestPrintPlateauReport:
     def _report(self, cap_star, paired=None) -> dict:
-        return {"n_stars": 400, "n_seeds": 8, "caps": [8, 16, 32], "threshold": 0.05,
-                "ladder": [{"cap": 8, "b_median": 4.25, "delta_b": None},
-                           {"cap": 16, "b_median": 4.37, "delta_b": 0.12},
-                           {"cap": 32, "b_median": 4.37, "delta_b": 0.0}],
-                "cap_star": cap_star, "paired": paired}
+        return {
+            "n_stars": 400,
+            "n_seeds": 8,
+            "caps": [8, 16, 32],
+            "threshold": 0.05,
+            "ladder": [
+                {"cap": 8, "b_median": 4.25, "delta_b": None},
+                {"cap": 16, "b_median": 4.37, "delta_b": 0.12},
+                {"cap": 32, "b_median": 4.37, "delta_b": 0.0},
+            ],
+            "cap_star": cap_star,
+            "paired": paired,
+        }
 
     def test_plateau_found(self, capsys) -> None:
         _print_plateau_report(self._report(16))

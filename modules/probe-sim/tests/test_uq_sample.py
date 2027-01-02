@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from probe_sim.environment import solar_irradiance_w_m2
 from vn_core.uq.distributions import Fixed, Normal, Uniform
 from vn_core.uq.sample import monte_carlo
@@ -138,8 +137,7 @@ def test_probe_range_headline_uq_delivers_a_useful_error_bar():
     def finding(sample):
         # Closed form for max reach: d = sqrt(S0 * area * eff / P_req).
         return math.sqrt(
-            sample["S0"] * sample["area_m2"] * sample["efficiency"]
-            / sample["required_power_w"]
+            sample["S0"] * sample["area_m2"] * sample["efficiency"] / sample["required_power_w"]
         )
 
     r = monte_carlo(inputs, finding, n=5000, seed=17)
@@ -174,8 +172,7 @@ def test_probe_range_narrow_efficiency_shrinks_error_bar():
     # Same shape as above but with efficiency pinned, so the error bar collapses to the tiny TSI contribution alone.
     def finding(sample):
         return math.sqrt(
-            sample["S0"] * sample["area_m2"] * sample["efficiency"]
-            / sample["required_power_w"]
+            sample["S0"] * sample["area_m2"] * sample["efficiency"] / sample["required_power_w"]
         )
 
     wide = monte_carlo(

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ProbeModule(str, Enum):
+class ProbeModule(StrEnum):
     """The six modules of the Borgue & Hein (2020) probe (verbatim mapping)."""
 
     POWER = "power"  # power generation (solar-electric)

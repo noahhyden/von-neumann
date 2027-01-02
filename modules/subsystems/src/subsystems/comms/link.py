@@ -69,9 +69,9 @@ def return_backlog(
     if duration_s < 0:
         raise ValueError("duration_s must be non-negative")
 
-    link_bits_per_s = data_rate_at(
-        distance_au, k_mbps_au2=k_mbps_au2, r_max_mbps=r_max_mbps
-    ) * BITS_PER_MBIT
+    link_bits_per_s = (
+        data_rate_at(distance_au, k_mbps_au2=k_mbps_au2, r_max_mbps=r_max_mbps) * BITS_PER_MBIT
+    )
 
     generated = generated_bits_per_s * duration_s
     returned = min(generated_bits_per_s, link_bits_per_s) * duration_s
@@ -92,7 +92,4 @@ def aggregate_return_rate_mbps(
     r_max_mbps: float = R_MAX_DSOC_MBPS,
 ) -> float:
     """Total returnable rate (Mbps) across a fleet: sum of each probe's link rate."""
-    return sum(
-        data_rate_at(d, k_mbps_au2=k_mbps_au2, r_max_mbps=r_max_mbps)
-        for d in distances_au
-    )
+    return sum(data_rate_at(d, k_mbps_au2=k_mbps_au2, r_max_mbps=r_max_mbps) for d in distances_au)

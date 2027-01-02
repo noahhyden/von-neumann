@@ -1,7 +1,6 @@
 """isru energy validation: the sourced LOX and metal specific energies."""
 
 import pytest
-
 from subsystems.isru.energy import (
     CLOSURE_SIM_IRON_KWH_PER_KG,
     OXYGEN_ENERGY_SHARES,
@@ -21,7 +20,7 @@ def test_oxygen_full_chain_central_and_band():
 def test_oxygen_band_within_taylor_carrier_range():
     # Taylor & Carrier (1993) put LOX production across technologies at 18-35 kWh/kg; the PNAS central+band must sit inside that independent envelope.
     b = oxygen_energy_kwh_per_kg()
-    assert 18.0 <= b.low_kwh_per_kg
+    assert b.low_kwh_per_kg >= 18.0
     assert b.high_kwh_per_kg <= 35.0
 
 
@@ -61,8 +60,8 @@ def test_oxygen_far_costlier_than_metal():
 
 def test_water_ice_route_is_a_distinct_cheaper_lox_basis():
     # Kornuta water-ice LOX (~11.3 kWh/kg) is a different feedstock, cheaper than the regolith route - the seam to the propellant module, and must not be conflated.
-    assert WATER_ICE_LOX_KWH_PER_KG == pytest.approx(11.3)
-    assert WATER_ICE_LOX_KWH_PER_KG < oxygen_energy_kwh_per_kg().central_kwh_per_kg
+    assert pytest.approx(11.3) == WATER_ICE_LOX_KWH_PER_KG
+    assert oxygen_energy_kwh_per_kg().central_kwh_per_kg > WATER_ICE_LOX_KWH_PER_KG
 
 
 def test_invalid_basis_raises():

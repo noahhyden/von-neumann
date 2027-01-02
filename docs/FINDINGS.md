@@ -95,9 +95,9 @@ implements the source paper's own stated future work.
 ## 9. Which constraint binds at which scale (the cross-scale answer)
 
 The factory's own build physics fixes a copy time of ~582 days for the lunar seed - and
-that number *is* the local fleet's doubling clock. But the same ~582 days is only ~8e-7
-of a ~2-million-year powered galactic fill; measured A/B, manufacturing dwell costs
-about 0.4% of exploration time even for fast slingshots. So the cadence that governs a
+that number *is* the local fleet's doubling clock. But paying the same ~582 days at
+every star slows a ~2-million-year powered galactic fill by only ~1.5e-5; measured A/B over
+24 seeds, manufacturing dwell costs about 0.3% of exploration time for the fastest slingshots. So the cadence that governs a
 local fleet is a negligible tax on interstellar exploration, where transit time
 dominates. No single module could give this answer - it comes from threading one factory
 through all three scales.

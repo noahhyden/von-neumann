@@ -4,19 +4,23 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-
 from swarm import models
-from vn_core.rng import seed_state
 from swarm.sim import (
     _build_kdtree,
     _generate_galaxy,
     _nearest_unsettled_at_python,
 )
+from vn_core.rng import seed_state
 
 # swarm_rust is optional (issue #33 fast path); the flat-tree functions are the tier-3 addition.
 rust = pytest.importorskip("swarm_rust")
-if not all(hasattr(rust, name) for name in ("build_flat_kdtree", "nearest_unsettled_flat", "mark_settled_flat")):
-    pytest.skip("swarm_rust lacks flat-kdtree functions (rebuild the crate)", allow_module_level=True)
+if not all(
+    hasattr(rust, name)
+    for name in ("build_flat_kdtree", "nearest_unsettled_flat", "mark_settled_flat")
+):
+    pytest.skip(
+        "swarm_rust lacks flat-kdtree functions (rebuild the crate)", allow_module_level=True
+    )
 
 
 # -- p2 sizes: root-only (N=8), one-level (N=16), and deeper trees up to N=4096. -----------
@@ -39,6 +43,7 @@ def _make_galaxy(n_stars: int, seed: int):
 
 def _fake_state(params, xs, ys, zs, kd, settled_year: np.ndarray, year: float):
     """Fake just enough of SwarmState for _nearest_unsettled_at_python (mirrors test_kdtree_backends)."""
+
     class _S:
         pass
 
@@ -68,7 +73,9 @@ def _fake_state(params, xs, ys, zs, kd, settled_year: np.ndarray, year: float):
     return s
 
 
-def _assert_flat_aggregates_from_source(flat: dict, settled_year: np.ndarray, n_stars: int, step: int) -> None:
+def _assert_flat_aggregates_from_source(
+    flat: dict, settled_year: np.ndarray, n_stars: int, step: int
+) -> None:
     """Recompute nuns/tsmax at every flat-tree node from settled_year, assert flat matches."""
     m = int(flat["m"])
     total = int(flat["total_nodes"])
@@ -153,12 +160,16 @@ def test_build_flat_produces_expected_shape(n_stars: int) -> None:
 @pytest.mark.parametrize("n_stars", NON_P2_N)
 def test_build_flat_rejects_non_p2(n_stars: int) -> None:
     """Non-p2 N (or N < 8) must raise ValueError with a message pointing at the constraint."""
-    _, xs, ys, zs, _ = _make_galaxy(n_stars, seed=1) if n_stars >= 8 else (
-        None,
-        np.zeros(n_stars, dtype=np.float64),
-        np.zeros(n_stars, dtype=np.float64),
-        np.zeros(n_stars, dtype=np.float64),
-        None,
+    _, xs, ys, zs, _ = (
+        _make_galaxy(n_stars, seed=1)
+        if n_stars >= 8
+        else (
+            None,
+            np.zeros(n_stars, dtype=np.float64),
+            np.zeros(n_stars, dtype=np.float64),
+            np.zeros(n_stars, dtype=np.float64),
+            None,
+        )
     )
     with pytest.raises(ValueError, match=r"power of two"):
         rust.build_flat_kdtree(xs, ys, zs)
@@ -172,24 +183,51 @@ def test_build_flat_child_parent_math() -> None:
     assert flat["axis"].shape == (2 * m - 1,) == (7,)
     # Internal nodes 0, 1, 2 have axis in {0,1,2}. Leaves 3..6 have axis == -1.
     axis = np.asarray(flat["axis"], dtype=np.int64)
-    assert set(axis[:m - 1].tolist()) <= {0, 1, 2}, f"internal axes: {axis[:m-1]}"
-    assert (axis[m - 1:] == -1).all(), f"leaf axes should be -1: {axis[m-1:]}"
+    assert set(axis[: m - 1].tolist()) <= {0, 1, 2}, f"internal axes: {axis[: m - 1]}"
+    assert (axis[m - 1 :] == -1).all(), f"leaf axes should be -1: {axis[m - 1 :]}"
 
 
 # --------------------------------------------------------------------------------------------
 
 
-def _query_flat(flat: dict, sy_p: np.ndarray, px: float, py: float, pz: float,
-                year: float, is_instant: bool, excl: np.ndarray, n_ex: int) -> int:
+def _query_flat(
+    flat: dict,
+    sy_p: np.ndarray,
+    px: float,
+    py: float,
+    pz: float,
+    year: float,
+    is_instant: bool,
+    excl: np.ndarray,
+    n_ex: int,
+) -> int:
     """Invoke the flat-tree Rust query with its calling convention."""
-    return int(rust.nearest_unsettled_flat(
-        px, py, pz, year, is_instant,
-        flat["xs_p"], flat["ys_p"], flat["zs_p"], sy_p, flat["star_perm"],
-        flat["axis"], flat["split"],
-        flat["bxmin"], flat["bxmax"], flat["bymin"], flat["bymax"],
-        flat["bzmin"], flat["bzmax"], flat["nuns"], flat["tsmax"],
-        excl, n_ex,
-    ))
+    return int(
+        rust.nearest_unsettled_flat(
+            px,
+            py,
+            pz,
+            year,
+            is_instant,
+            flat["xs_p"],
+            flat["ys_p"],
+            flat["zs_p"],
+            sy_p,
+            flat["star_perm"],
+            flat["axis"],
+            flat["split"],
+            flat["bxmin"],
+            flat["bxmax"],
+            flat["bymin"],
+            flat["bymax"],
+            flat["bzmin"],
+            flat["bzmax"],
+            flat["nuns"],
+            flat["tsmax"],
+            excl,
+            n_ex,
+        )
+    )
 
 
 @pytest.mark.parametrize("n_stars", P2_N)
@@ -238,13 +276,16 @@ def test_flat_nn_matches_pointer_half_settled(n_stars: int) -> None:
 
     flat = rust.build_flat_kdtree(xs, ys, zs)
     sy_p = np.full(n_stars, -1.0, dtype=np.float64)
-    perm = np.asarray(flat["star_perm"], dtype=np.int64)
     # Apply the same settlements to the flat tree via mark_settled_flat.
     for i in range(n_stars):
         if settled_year[i] >= 0.0:
             rust.mark_settled_flat(
-                i, float(settled_year[i]),
-                sy_p, flat["nuns"], flat["tsmax"], flat["star_perm_inv"],
+                i,
+                float(settled_year[i]),
+                sy_p,
+                flat["nuns"],
+                flat["tsmax"],
+                flat["star_perm_inv"],
             )
     # Sanity: sy_p permutation carries the same information as settled_year.
     for i in range(n_stars):
@@ -260,9 +301,7 @@ def test_flat_nn_matches_pointer_half_settled(n_stars: int) -> None:
         py_ans = _nearest_unsettled_at_python(fake, px, py, pz, year, "lightspeed", exclude=set())
         py_ans = -1 if py_ans is None else py_ans
         got = _query_flat(flat, sy_p, px, py, pz, year, False, excl, 0)
-        assert got == py_ans, (
-            f"N={n_stars} half-settled query {i}: pointer={py_ans} flat={got}"
-        )
+        assert got == py_ans, f"N={n_stars} half-settled query {i}: pointer={py_ans} flat={got}"
 
 
 @pytest.mark.parametrize("n_stars", [32, 128, 512])
@@ -285,7 +324,9 @@ def test_flat_nn_matches_pointer_with_exclude(n_stars: int) -> None:
     for step in range(8):
         excl_pointer = set(chosen_pointer)
         excl_arr = np.asarray(chosen_flat + [0] * (8 - len(chosen_flat)), dtype=np.int32)
-        py_ans = _nearest_unsettled_at_python(fake, px, py_c, pz, year, "instant", exclude=excl_pointer)
+        py_ans = _nearest_unsettled_at_python(
+            fake, px, py_c, pz, year, "instant", exclude=excl_pointer
+        )
         py_ans = -1 if py_ans is None else py_ans
         got = _query_flat(flat, sy_p, px, py_c, pz, year, True, excl_arr, len(chosen_flat))
         assert got == py_ans, (
@@ -340,8 +381,12 @@ def test_flat_interleaved_settle_and_query_matches_pointer(n_stars: int) -> None
         year += 1.0
         _kd_mark_settled_pointer(kd, settled_year, star, year)
         rust.mark_settled_flat(
-            star, year,
-            sy_p, flat["nuns"], flat["tsmax"], flat["star_perm_inv"],
+            star,
+            year,
+            sy_p,
+            flat["nuns"],
+            flat["tsmax"],
+            flat["star_perm_inv"],
         )
         # Root check is necessary but not sufficient: a parent-walk bug that skips levels can leave the root correct while corrupting intermediate nodes.
         assert int(flat["nuns"][0]) == int(kd["nuns"][0]), (

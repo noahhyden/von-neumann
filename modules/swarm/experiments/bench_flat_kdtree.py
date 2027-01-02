@@ -5,13 +5,10 @@ from __future__ import annotations
 import time
 
 import numpy as np
-
-from swarm import models
-from vn_core.rng import seed_state
-from swarm.sim import _build_kdtree, _generate_galaxy
-
 import swarm_rust
-
+from swarm import models
+from swarm.sim import _build_kdtree, _generate_galaxy
+from vn_core.rng import seed_state
 
 N_SIZES = [1024, 4096, 32768]
 N_QUERIES = 4096  # random query points per size (same on both backends)
@@ -38,8 +35,12 @@ def bench(n_stars: int) -> dict:
     for i in range(n_stars):
         if settled_year_pointer[i] >= 0.0:
             swarm_rust.mark_settled_flat(
-                i, float(settled_year_pointer[i]),
-                sy_p, flat["nuns"], flat["tsmax"], flat["star_perm_inv"],
+                i,
+                float(settled_year_pointer[i]),
+                sy_p,
+                flat["nuns"],
+                flat["tsmax"],
+                flat["star_perm_inv"],
             )
 
     year = 1e7
@@ -52,13 +53,32 @@ def bench(n_stars: int) -> dict:
     t0 = time.perf_counter()
     for px, py, pz in queries:
         swarm_rust.nearest_unsettled(
-            px, py, pz, year, False,
-            xs, ys, zs, settled_year_pointer,
-            int(kd["root"]), kd["axis"], kd["split"], kd["lo"], kd["hi"],
-            kd["bxmin"], kd["bxmax"], kd["bymin"], kd["bymax"],
-            kd["bzmin"], kd["bzmax"], kd["nuns"], kd["tsmax"],
-            kd["bucket_flat"], kd["bucket_offsets"],
-            excl, 0,
+            px,
+            py,
+            pz,
+            year,
+            False,
+            xs,
+            ys,
+            zs,
+            settled_year_pointer,
+            int(kd["root"]),
+            kd["axis"],
+            kd["split"],
+            kd["lo"],
+            kd["hi"],
+            kd["bxmin"],
+            kd["bxmax"],
+            kd["bymin"],
+            kd["bymax"],
+            kd["bzmin"],
+            kd["bzmax"],
+            kd["nuns"],
+            kd["tsmax"],
+            kd["bucket_flat"],
+            kd["bucket_offsets"],
+            excl,
+            0,
         )
     t_pointer = time.perf_counter() - t0
 
@@ -66,12 +86,28 @@ def bench(n_stars: int) -> dict:
     t0 = time.perf_counter()
     for px, py, pz in queries:
         swarm_rust.nearest_unsettled_flat(
-            px, py, pz, year, False,
-            flat["xs_p"], flat["ys_p"], flat["zs_p"], sy_p, flat["star_perm"],
-            flat["axis"], flat["split"],
-            flat["bxmin"], flat["bxmax"], flat["bymin"], flat["bymax"],
-            flat["bzmin"], flat["bzmax"], flat["nuns"], flat["tsmax"],
-            excl, 0,
+            px,
+            py,
+            pz,
+            year,
+            False,
+            flat["xs_p"],
+            flat["ys_p"],
+            flat["zs_p"],
+            sy_p,
+            flat["star_perm"],
+            flat["axis"],
+            flat["split"],
+            flat["bxmin"],
+            flat["bxmax"],
+            flat["bymin"],
+            flat["bymax"],
+            flat["bzmin"],
+            flat["bzmax"],
+            flat["nuns"],
+            flat["tsmax"],
+            excl,
+            0,
         )
     t_flat = time.perf_counter() - t0
 
@@ -91,7 +127,9 @@ def main() -> None:
     print("-" * 50)
     for n in N_SIZES:
         r = bench(n)
-        print(f"{r['n_stars']:>8} {r['pointer_qps']:>14.0f} {r['flat_qps']:>14.0f} {r['speedup']:>9.2f}x")
+        print(
+            f"{r['n_stars']:>8} {r['pointer_qps']:>14.0f} {r['flat_qps']:>14.0f} {r['speedup']:>9.2f}x"
+        )
 
 
 if __name__ == "__main__":

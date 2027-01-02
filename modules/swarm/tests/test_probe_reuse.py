@@ -6,7 +6,6 @@ import hashlib
 from dataclasses import fields
 
 import pytest
-
 from swarm import SwarmParams, simulate_swarm
 from swarm.models import Probe
 
@@ -24,12 +23,17 @@ def _result_digest(policy: str, coord: str, n: int, off: int, seed: int) -> str:
     """Stable digest of a full SwarmResult (all fields but the trace), exact via repr()."""
     import swarm.sim as sim
 
-    p = SwarmParams(n_stars=n, policy=policy, coordination=coord,
-                    offspring_per_settlement=off, probe_speed_c=0.2,
-                    speed_cap_c=0.4, stepping="event")
+    p = SwarmParams(
+        n_stars=n,
+        policy=policy,
+        coordination=coord,
+        offspring_per_settlement=off,
+        probe_speed_c=0.2,
+        speed_cap_c=0.4,
+        stepping="event",
+    )
     r = sim._simulate_swarm_python(p, seed=seed, record_steps=False)
-    blob = "|".join(f"{f.name}={getattr(r, f.name)!r}"
-                    for f in fields(r) if f.name != "steps")
+    blob = "|".join(f"{f.name}={getattr(r, f.name)!r}" for f in fields(r) if f.name != "steps")
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
@@ -53,9 +57,15 @@ def test_probe_uses_slots() -> None:
 
 def test_retarget_path_is_deterministic_across_runs() -> None:
     """A retarget-heavy fill (lightspeed, branching) is bit-identical run to run."""
-    p = SwarmParams(n_stars=800, policy="powered", coordination="lightspeed",
-                    offspring_per_settlement=3, probe_speed_c=0.2, speed_cap_c=0.4,
-                    stepping="event")
+    p = SwarmParams(
+        n_stars=800,
+        policy="powered",
+        coordination="lightspeed",
+        offspring_per_settlement=3,
+        probe_speed_c=0.2,
+        speed_cap_c=0.4,
+        stepping="event",
+    )
     a = simulate_swarm(p, seed=5, record_steps=False)
     b = simulate_swarm(p, seed=5, record_steps=False)
     assert a.wasted_arrivals == b.wasted_arrivals > 0  # retargets actually happened

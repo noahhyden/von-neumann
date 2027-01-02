@@ -12,9 +12,14 @@ SEED = 0x9E3779B9
 
 # Two representative regimes: the finite-size sweep's worst case (fast, lightspeed, lots of re-targeting) and the powered baseline.
 REGIMES = {
-    "powered_lambda0.2_lightspeed": dict(policy="powered", probe_speed_c=0.2, speed_cap_c=0.4,
-                                         stepping="event", coordination="lightspeed"),
-    "powered_cruise_instant": dict(policy="powered", stepping="event"),
+    "powered_lambda0.2_lightspeed": {
+        "policy": "powered",
+        "probe_speed_c": 0.2,
+        "speed_cap_c": 0.4,
+        "stepping": "event",
+        "coordination": "lightspeed",
+    },
+    "powered_cruise_instant": {"policy": "powered", "stepping": "event"},
 }
 
 
@@ -37,7 +42,9 @@ def bench(ns: list[int]) -> None:
 
 def main(argv: list[str]) -> None:
     ns = [int(a) for a in argv] if argv else [500, 1000, 2000, 4000, 8000]
-    print(f"Swarm scaling microbenchmark (seed={SEED:#x}); exponent = local slope of log t vs log N")
+    print(
+        f"Swarm scaling microbenchmark (seed={SEED:#x}); exponent = local slope of log t vs log N"
+    )
     bench(ns)
 
 

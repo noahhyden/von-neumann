@@ -63,7 +63,7 @@ from Nicholson & Forgan (2013); the numbers the paper defers are tagged `[ESTIMA
   `u_i ≈ u_esc/√2` (≈ 437 km/s for solar values) and falls off for fast probes, so speed does not
   run away. (The implementation uses Eq. 4 directly; only this prose peak-location note is corrected
   from an earlier "u_i ≈ u_esc".)
-- **Stellar escape velocity `u_esc = 617.5 km/s`** - solar, `u_esc = √(2GM☉/R☉)`. Derived:
+- **Stellar escape velocity `u_esc = 617.5 km/s`** - solar, `u_esc = √(2 GM_sun / R_sun)`. Derived:
   `√(2 · 6.674e-11 · 1.989e30 / 6.957e8) = 6.18×10⁵ m/s`. Sourced (the paper "assumes solar
   values for M∗ and R∗"); constants are IAU/CODATA nominal. **Derived, not a free number.**
 - **Boost-optimal geometry `[ESTIMATE]`** - the paper gives `Δv = 2|u_i|·sin(δ/2)` (Eq. 3)

@@ -1,7 +1,6 @@
 """The probe's sourced facts (Borgue & Hein 2020)."""
 
 import pytest
-
 from probe_sim.models import REPLICATED_MASS_FRACTION, ProbeModule
 
 
@@ -23,5 +22,5 @@ def test_module_set_matches_the_paper():
 
 def test_replicated_mass_fraction():
     # "replicating 70% of its mass"; the other ~30% is imported electronics.
-    assert REPLICATED_MASS_FRACTION == pytest.approx(0.70)
+    assert pytest.approx(0.70) == REPLICATED_MASS_FRACTION
     assert 0.0 < REPLICATED_MASS_FRACTION < 1.0

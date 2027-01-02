@@ -358,7 +358,7 @@ Three things the arrangement buys:
 
 - **One definition across two languages.** `vn_core/constants.py` and
   `frontend/src/constants.ts` are both generated from the table by
-  `.github/scripts/gen_constants.py` (`make constants`), so a constant cannot drift between
+  `scripts/gen_constants.py` (`make constants`), so a constant cannot drift between
   the Python fold and its TypeScript port. Before this, four constants were duplicated across
   that boundary with nothing pinning them - unlike the mulberry32, which has a parity fixture,
   and closure-sim, which has `frontend/scripts/diff_check.py`. Neither covered these.

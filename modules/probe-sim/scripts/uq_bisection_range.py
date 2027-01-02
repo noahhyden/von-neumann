@@ -6,7 +6,6 @@ import sys
 import time
 
 from closure_sim.models import Factory, ReplicationParams, Subsystem
-
 from probe_sim.environment import (
     SOLAR_CONSTANT_1AU_W_M2,
     SOLAR_CONSTANT_1AU_W_M2_STD,
@@ -60,7 +59,12 @@ def bisection_range_au(sample: dict[str, float]) -> float:
     """The load-bearing finding: how far can the probe still self-replicate?"""
     array = SolarArray(area_m2=sample["area_m2"], efficiency=sample["efficiency"])
     result = operational_range(
-        array, FACTORY, REP, lo_au=0.1, hi_au=20.0, tol_au=1e-2,
+        array,
+        FACTORY,
+        REP,
+        lo_au=0.1,
+        hi_au=20.0,
+        tol_au=1e-2,
         solar_constant=sample["S0"],
     )
     if result.operational_range_au is None:
@@ -87,15 +91,19 @@ def main() -> int:
     t0 = time.time()
     wide = monte_carlo(HEADLINE_INPUTS, bisection_range_au, n=200, seed=42)
     dt_wide = time.time() - t0
-    print(f"MC n=200 (wide efficiency)   d = {wide.mean:.3f} +- {wide.std:.3f} AU, "
-          f"90% CI [{wide.q05:.3f}, {wide.q95:.3f}]   [{dt_wide:.2f}s]")
+    print(
+        f"MC n=200 (wide efficiency)   d = {wide.mean:.3f} +- {wide.std:.3f} AU, "
+        f"90% CI [{wide.q05:.3f}, {wide.q95:.3f}]   [{dt_wide:.2f}s]"
+    )
 
     narrow_inputs = {**HEADLINE_INPUTS, "efficiency": Fixed(0.30)}
     t0 = time.time()
     narrow = monte_carlo(narrow_inputs, bisection_range_au, n=200, seed=42)
     dt_narrow = time.time() - t0
-    print(f"MC n=200 (fixed efficiency)  d = {narrow.mean:.3f} +- {narrow.std:.3f} AU, "
-          f"90% CI [{narrow.q05:.3f}, {narrow.q95:.3f}]   [{dt_narrow:.2f}s]")
+    print(
+        f"MC n=200 (fixed efficiency)  d = {narrow.mean:.3f} +- {narrow.std:.3f} AU, "
+        f"90% CI [{narrow.q05:.3f}, {narrow.q95:.3f}]   [{dt_narrow:.2f}s]"
+    )
     assert narrow.std < wide.std, "Pinning efficiency should shrink the error bar"
     print("  [OK] (a) error bar shrinks with input spread")
 
@@ -115,7 +123,7 @@ def main() -> int:
         print(f"    {name:12s} {val:+.4f}")
     top_name, top_val = r.ranked()[0]
     assert top_name == "efficiency", f"expected efficiency to dominate, got {top_name}"
-    print(f"  [OK] (c) efficiency dominates the bisection-finding Sobol ranking")
+    print("  [OK] (c) efficiency dominates the bisection-finding Sobol ranking")
     print()
     print("Load-bearing UQ pipeline green.")
     return 0

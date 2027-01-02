@@ -5,14 +5,7 @@ from __future__ import annotations
 from vn_core.uq import Distribution, LogUniform, Uniform
 
 from subsystems.power_source.power_source import (
-    FISSION_CONVERSION_EFFICIENCY,
-    FISSION_RADIATOR_TEMP_K,
-    FISSION_SPECIFIC_POWER_W_PER_KG,
-    GPHS_RTG_SPECIFIC_POWER_W_PER_KG,
     PU238_ANNUAL_PRODUCTION_KG,
-    PU238_PER_GPHS_RTG_KG,
-    RTG_FISSION_CROSSOVER_WE,
-    SOLAR_SPECIFIC_POWER_1AU_W_PER_KG,
 )
 
 # Solar specific power (W/kg at 1 AU): a documented ~4x band by basis, so Uniform(100, 400) spans flight system-level to wing-level; narrow it if a claim pins the basis.

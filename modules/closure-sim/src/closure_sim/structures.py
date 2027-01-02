@@ -4,12 +4,12 @@ from __future__ import annotations
 
 # Sintered lunar-regolith compressive strength by technique, MPa: a >100x band, not a point (sources: REFERENCES.md).
 SINTERED_REGOLITH_STRENGTH_MPA: dict[str, float] = {
-    "solar_3d_printing": 4.2,      # <5 MPa; roller/PBF class
-    "microwave_sintering": 37.0,   # KLS-1 simulant
+    "solar_3d_printing": 4.2,  # <5 MPa; roller/PBF class
+    "microwave_sintering": 37.0,  # KLS-1 simulant
     "sintering_air": 98.0,
     "sintering_vacuum": 152.0,
-    "traditional_dense": 232.0,    # 99% density
-    "glass_ceramic_800c": 355.0,   # heat-treated glass-ceramic
+    "traditional_dense": 232.0,  # 99% density
+    "glass_ceramic_800c": 355.0,  # heat-treated glass-ceramic
 }
 SINTERED_REGOLITH_STRENGTH_BAND_MPA: tuple[float, float] = (2.49, 355.0)
 

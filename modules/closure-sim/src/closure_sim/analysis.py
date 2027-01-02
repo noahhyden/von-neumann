@@ -49,9 +49,7 @@ def electronics_wall(
     """Compare replication with electronics as vitamins vs produced locally."""
     rep = params or factory.replication
     if rep is None:
-        raise ValueError(
-            f"factory {factory.name!r} has no replication params; pass `params=`"
-        )
+        raise ValueError(f"factory {factory.name!r} has no replication params; pass `params=`")
 
     before_result = simulate(factory, rep)
 
@@ -73,9 +71,7 @@ def electronics_wall(
         factory_name=factory.name,
         electronics_categories=sorted(electronics_categories),
         electronics_mass_kg=elec_mass,
-        electronics_mass_share=elec_mass / report.total_mass_kg
-        if report.total_mass_kg
-        else 0.0,
+        electronics_mass_share=elec_mass / report.total_mass_kg if report.total_mass_kg else 0.0,
         before=before,
         after=after,
         time_to_target_delta_days=delta,

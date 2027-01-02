@@ -6,13 +6,17 @@ import numpy as np
 
 try:
     from numba import njit
+
     HAS_NJIT = True
 except ImportError:  # numba is a dev-optional dep; downstream consumers (spine, mission)
     HAS_NJIT = False  # fall back to the pure-Python path in sim._nearest_unsettled_at.
+
     def njit(*args, **kwargs):  # no-op decorator so the def below still compiles
         def _wrap(fn):
             return fn
+
         return _wrap
+
 
 from swarm.models import C_PC_PER_YEAR as _C_PC_PER_YEAR
 
@@ -103,7 +107,7 @@ def nearest_unsettled_njit(
             a2 = a * a
             b2 = b * b
             dhi2 += a2 if a2 > b2 else b2
-            if kd_tsmax[node] + (dhi2 ** 0.5) / c <= year:
+            if kd_tsmax[node] + (dhi2**0.5) / c <= year:
                 continue
         ax = kd_axis[node]
         if ax == -1:

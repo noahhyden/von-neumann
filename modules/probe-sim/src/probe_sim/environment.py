@@ -54,6 +54,4 @@ class SolarArray(BaseModel):
         """Farthest heliocentric distance (AU) at which the array still meets a demand."""
         if required_power_w <= 0:
             raise ValueError("required_power_w must be positive")
-        return math.sqrt(
-            solar_constant * self.area_m2 * self.efficiency / required_power_w
-        )
+        return math.sqrt(solar_constant * self.area_m2 * self.efficiency / required_power_w)

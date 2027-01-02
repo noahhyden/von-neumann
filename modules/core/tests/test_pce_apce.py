@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.uq import (
     LogNormal,
     LogUniform,
@@ -15,7 +14,6 @@ from vn_core.uq import (
     pce_fit,
 )
 from vn_core.uq.pce import _gauss_nodes_weights, _stieltjes
-
 
 # --- The recurrence is correct: orthonormal + reproduces Askey ----------------
 
@@ -29,7 +27,7 @@ def test_stieltjes_on_uniform_reproduces_analytic_legendre_nodes():
     # standardized (unit-variance) nodes -> physical: multiply by sigma = std of U(-1,1)
     got = sorted(z * sigma for z in nodes_std)
     leg_nodes, _ = _gauss_nodes_weights("legendre", 4)
-    for a, b in zip(got, sorted(leg_nodes)):
+    for a, b in zip(got, sorted(leg_nodes), strict=False):
         assert a == pytest.approx(b, abs=1e-4)
 
 

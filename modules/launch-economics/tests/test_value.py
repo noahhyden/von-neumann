@@ -1,7 +1,6 @@
 """value validation: the launch-cost-avoided output and the headline debunk."""
 
 import pytest
-
 from launch_economics.launch import launch_cost_usd
 from launch_economics.value import (
     PLATINUM_MARKET_ANNUAL_USD,

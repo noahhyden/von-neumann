@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from vn_runner import cli, load, progress, run
 from vn_runner.spec import RunSpec
 
@@ -31,6 +30,7 @@ def test_validate(monkeypatch, capsys, problems, code):
 def test_run_bad_file_exit_2(monkeypatch, capsys):
     def bad(p):
         raise ValueError("x.yaml: nope")
+
     monkeypatch.setattr(load, "load_spec", bad)
     assert cli.main(["x.yaml"]) == 2
     assert "x.yaml" in capsys.readouterr().err

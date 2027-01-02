@@ -6,9 +6,8 @@ import json
 import re
 from pathlib import Path
 
-import pytest
-
 import depgraph as dg
+import pytest
 
 REPO = dg.repo_root()
 
@@ -18,15 +17,15 @@ def _mk_module(root: Path, mod: str, pkg: str, imports=()) -> Path:
     d = root / mod / "src" / pkg
     d.mkdir(parents=True)
     (d / "__init__.py").write_text("")
-    body = "".join(
-        (f"from {i} import x\n" if "." in i else f"import {i}\n") for i in imports
-    )
+    body = "".join((f"from {i} import x\n" if "." in i else f"import {i}\n") for i in imports)
     (d / "mod.py").write_text(body or "x = 1\n")
     return d
 
 
 @pytest.fixture
 def mini(tmp_path: Path) -> Path:
+    tmp_path = tmp_path / "apps" / "vn"
+    tmp_path.mkdir(parents=True)
     """aa -> {bb, cc}; cc -> {bb}; bb, dd leaves."""
     _mk_module(tmp_path, "aa", "aa", imports=["bb", "cc.sub", "third_party", "aa"])
     _mk_module(tmp_path, "bb", "bb")
@@ -71,10 +70,10 @@ def mini(tmp_path: Path) -> Path:
     (fsrc / "aa-model.ts").write_text("// port of aa\n")
     (fsrc / "reactive-model.ts").write_text("// generic base, not a module\n")
 
-    # a ci.yml whose paths-filter matches the graph (paper p1 sourced from module aa).
-    wf = tmp_path / ".github" / "workflows"
+    # a von-neumann-ci.yml whose paths-filter matches the graph (paper p1 sourced from module aa).
+    wf = dg.monorepo_root(tmp_path) / ".github" / "workflows"
     wf.mkdir(parents=True)
-    (wf / "ci.yml").write_text(
+    (wf / "von-neumann-ci.yml").write_text(
         "jobs:\n"
         "  papers:\n"
         "    steps:\n"
@@ -82,29 +81,29 @@ def mini(tmp_path: Path) -> Path:
         "        with:\n"
         "          filters: |\n"
         "            shared: &shared\n"
-        "              - 'papers/scripts/**'\n"
+        "              - 'apps/vn/papers/scripts/**'\n"
         "\n"
         "            p1:\n"
         "              - *shared\n"
-        "              - 'papers/p1/**'\n"
-        "              - 'aa/**'\n"
+        "              - 'apps/vn/papers/p1/**'\n"
+        "              - 'apps/vn/aa/**'\n"
         "      - uses: actions/setup-node@v4\n"
     )
 
     return tmp_path
 
 
-# discover / imports
+# Discovery and import edges
 def test_discover_modules(mini: Path):
     assert dg.discover_modules(mini) == {"aa": "aa", "bb": "bb", "cc": "cc", "dd": "dd"}
 
 
 def test_import_edges(mini: Path):
     edges = dg.build_import_edges(mini, dg.discover_modules(mini))
-    assert edges["aa"] == {"bb", "cc"}      # third_party dropped, self-edge dropped
+    assert edges["aa"] == {"bb", "cc"}  # third_party dropped, self-edge dropped
     assert edges["cc"] == {"bb"}
-    assert edges["bb"] == set()             # leaf
-    assert "dd" not in edges["aa"]          # .venv import was pruned by _skip
+    assert edges["bb"] == set()  # leaf
+    assert "dd" not in edges["aa"]  # .venv import was pruned by _skip
 
 
 def test_top_level_imports(tmp_path: Path):
@@ -114,7 +113,7 @@ def test_top_level_imports(tmp_path: Path):
     assert dg._top_level_imports(good) == {"a", "c"}
 
     bad = tmp_path / "bad.py"
-    bad.write_text("def (:\n")             # syntax error -> {}
+    bad.write_text("def (:\n")  # syntax error -> {}
     assert dg._top_level_imports(bad) == set()
 
     nonutf = tmp_path / "nonutf.py"
@@ -141,11 +140,11 @@ def test_figures(mini: Path):
 
 def test_paper_edges(mini: Path):
     figs = dg.build_figures(mini, sorted(set(dg.discover_modules(mini).values())))
-    assert dg.build_paper_edges(mini, figs) == {"p1": {"aa"}}     # 'scripts' slug excluded
+    assert dg.build_paper_edges(mini, figs) == {"p1": {"aa"}}  # 'scripts' slug excluded
 
 
 def test_paper_edges_no_papers_dir(tmp_path: Path):
-    assert dg.build_paper_edges(tmp_path, {}) == {}               # papers/ absent
+    assert dg.build_paper_edges(tmp_path, {}) == {}  # papers/ absent
 
 
 def test_frontend_ports(mini: Path):
@@ -155,7 +154,7 @@ def test_frontend_ports(mini: Path):
 
 
 def test_frontend_ports_no_frontend_dir(tmp_path: Path):
-    assert dg.build_frontend_ports(tmp_path, ["aa"]) == {}        # frontend/src absent
+    assert dg.build_frontend_ports(tmp_path, ["aa"]) == {}  # frontend/src absent
 
 
 # CI paths-filter: parse, expected, check (pass + drift)
@@ -166,18 +165,16 @@ def test_parse_ci_filter(mini: Path):
 
 
 def test_parse_ci_filter_no_ci(tmp_path: Path):
-    assert dg.parse_ci_filter(tmp_path, {"aa"}) == {}             # ci.yml absent
+    assert dg.parse_ci_filter(tmp_path, {"aa"}) == {}  # von-neumann-ci.yml absent
 
 
 def test_parse_ci_filter_block_at_eof(tmp_path: Path):
     # The filter block runs to end-of-file (no trailing dedent) -> loop ends naturally.
-    wf = tmp_path / ".github" / "workflows"
+    tmp_path = tmp_path / "apps" / "vn"
+    wf = dg.monorepo_root(tmp_path) / ".github" / "workflows"
     wf.mkdir(parents=True)
-    (wf / "ci.yml").write_text(
-        "        with:\n"
-        "          filters: |\n"
-        "            g1:\n"
-        "              - 'aa/**'\n"
+    (wf / "von-neumann-ci.yml").write_text(
+        "        with:\n          filters: |\n            g1:\n              - 'apps/vn/aa/**'\n"
     )
     assert dg.parse_ci_filter(tmp_path, {"aa"}) == {"g1": {"aa"}}
 
@@ -192,9 +189,9 @@ def test_check_ci_filter_pass(mini: Path, capsys):
 
 
 def test_check_ci_filter_drift(mini: Path, capsys):
-    # Point p1's filter at the wrong module -> depgraph expects aa, ci.yml says bb.
-    ci = mini / ".github" / "workflows" / "ci.yml"
-    ci.write_text(ci.read_text().replace("- 'aa/**'", "- 'bb/**'"))
+    # Point p1's filter at the wrong module -> depgraph expects aa, von-neumann-ci.yml says bb.
+    ci = dg.monorepo_root(mini) / dg.CI_FILE
+    ci.write_text(ci.read_text().replace("- 'apps/vn/aa/**'", "- 'apps/vn/bb/**'"))
     assert dg.check_ci_filter(mini) == 1
     out = capsys.readouterr().out
     assert "CI FILTER DRIFT" in out
@@ -205,20 +202,23 @@ def test_check_ci_filter_no_ci(tmp_path: Path):
 
 
 def test_every_module_is_tested_in_ci():
-    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    ci = (dg.monorepo_root(REPO) / dg.CI_FILE).read_text(encoding="utf-8")
     matrix = re.search(r"module: \[([^\]]+)\]", ci).group(1).replace(" ", "").split(",")
-    missing = [m for m in sorted(set(dg.discover_modules(REPO).values()))
-               if m not in matrix and f"\n  {m}:\n" not in ci]
+    missing = [
+        m
+        for m in sorted(set(dg.discover_modules(REPO).values()))
+        if m not in matrix and f"\n  {m}:\n" not in ci
+    ]
     assert not missing, f"modules with no CI job: {missing}"
 
 
 def test_fmt_ci_filter(mini: Path):
     out = dg._fmt_ci_filter(dg.Graph(mini))
-    assert "p1:" in out and "- 'aa/**'" in out and "- *shared" in out
+    assert "p1:" in out and "- 'apps/vn/aa/**'" in out and "- *shared" in out
 
 
 def test_live_ci_filter_matches(capsys):
-    # The real ci.yml paths-filter must match depgraph's paper edges.
+    # The real von-neumann-ci.yml paths-filter must match depgraph's paper edges.
     assert dg.check_ci_filter(REPO) == 0
     assert "ci filter OK" in capsys.readouterr().out
 
@@ -227,7 +227,7 @@ def test_live_ci_filter_matches(capsys):
 def test_reverse_reachable(mini: Path):
     edges = dg.build_import_edges(mini, dg.discover_modules(mini))
     assert dg.reverse_reachable(edges, {"bb"}) == {"aa", "bb", "cc"}  # bb's importers, transitively
-    assert dg.reverse_reachable(edges, {"aa"}) == {"aa"}              # nothing imports aa
+    assert dg.reverse_reachable(edges, {"aa"}) == {"aa"}  # nothing imports aa
 
 
 def test_graph_impact(mini: Path):
@@ -235,8 +235,8 @@ def test_graph_impact(mini: Path):
     imp = g.impact({"bb"})
     assert imp["test_impact"] == ["aa", "bb", "cc"]
     assert imp["stale_results"] == ["cc/experiments/results/out.json"]  # cc reached
-    assert imp["stale_papers"] == ["p1"]                               # aa reached
-    assert imp["stale_frontend"] == ["frontend/src/aa-model.ts"]       # aa's port reached
+    assert imp["stale_papers"] == ["p1"]  # aa reached
+    assert imp["stale_frontend"] == ["frontend/src/aa-model.ts"]  # aa's port reached
     # a change with no downstream results/papers/ports
     imp2 = g.impact({"dd"})
     assert imp2["stale_results"] == [] and imp2["stale_papers"] == []
@@ -246,11 +246,11 @@ def test_graph_impact(mini: Path):
 # resolve_changed
 def test_resolve_changed(mini: Path, capsys):
     mods = set(dg.discover_modules(mini).values())
-    assert dg.resolve_changed(mini, ["aa"], mods) == {"aa"}            # module name
-    assert dg.resolve_changed(mini, ["cc"], mods) == {"cc"}            # package name == module name here
+    assert dg.resolve_changed(mini, ["aa"], mods) == {"aa"}  # module name
+    assert dg.resolve_changed(mini, ["cc"], mods) == {"cc"}  # package name == module name here
     assert dg.resolve_changed(mini, ["aa/src/aa/mod.py"], mods) == {"aa"}  # path
-    assert dg.resolve_changed(mini, ["  "], mods) == set()             # empty token skipped
-    assert dg.resolve_changed(mini, ["nope"], mods) == set()           # unmatched
+    assert dg.resolve_changed(mini, ["  "], mods) == set()  # empty token skipped
+    assert dg.resolve_changed(mini, ["nope"], mods) == set()  # unmatched
     assert "could not map 'nope'" in capsys.readouterr().err
 
 
@@ -296,7 +296,7 @@ def test_live_swarm_reaches_spine():
 def test_live_frontend_ports():
     g = dg.Graph(REPO)
     assert g.frontend["swarm"] == "frontend/src/swarm-model.ts"
-    assert "reactive" not in g.frontend            # generic base is not a module
+    assert "reactive" not in g.frontend  # generic base is not a module
     # a swarm change marks its TS port stale
     assert "frontend/src/swarm-model.ts" in g.impact({"swarm"})["stale_frontend"]
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 from vn_core.uq import Distribution, LogUniform, Uniform
 
 from subsystems.reliability.degradation import ARRAY_DEGRADATION_BAND_PER_YR
-from subsystems.reliability.mortality import SATELLITE_HAZARD_PER_DAY
 
 ARRAY_DEGRADATION_DIST: Distribution = Uniform(
     low=ARRAY_DEGRADATION_BAND_PER_YR[0],

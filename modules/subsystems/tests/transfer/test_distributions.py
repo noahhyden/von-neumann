@@ -1,7 +1,6 @@
 """transfer.distributions: every constant here is a measured or definitional quantity, so `Fixed` is correct (not a `[GAP]`)."""
 
 import pytest
-
 from subsystems.transfer.distributions import (
     BODY_SEMI_MAJOR_AXIS_AU_DIST,
     BODY_SIDEREAL_PERIOD_DAYS_DIST,

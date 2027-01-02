@@ -36,7 +36,7 @@ class SpineScenario:
     seed: int = 0x9E3779B9
 
     @classmethod
-    def default(cls, **overrides: object) -> "SpineScenario":
+    def default(cls, **overrides: object) -> SpineScenario:
         """A ready-to-run scenario on the shared sourced factory; override any field."""
         base: dict[str, object] = {"factory": default_factory()}
         base.update(overrides)

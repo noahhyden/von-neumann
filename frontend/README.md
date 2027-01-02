@@ -160,7 +160,7 @@ src/
 node scripts/gen-diff.mjs && (cd ../closure-sim && uv run python ../frontend/scripts/diff_check.py)
 ```
 
-- `serve-dist.mjs` exists because browsers refuse `<script type="module">` over `file://` (module CORS); it serves the exact built bytes that `pages.yml` deploys.
+- `serve-dist.mjs` exists because browsers refuse `<script type="module">` over `file://` (module CORS); it serves the exact built bytes that `von-neumann-deploy.yml` deploys.
 - `build.mjs` runs `papers/scripts/gen-versions.mjs` first; `src/papers-versions.ts` is gitignored because it names the current commit's SHA (empty if git history is missing, so shallow clones build).
 - The bundle keeps a `/*! ... */` legal banner through minification: it embeds pimas (MIT), see [THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES).
 
@@ -178,7 +178,7 @@ npx serve dist       # or any static server; open the page
 
 The page is an ES-module SPA (`<script type="module">`), so browsers refuse to load
 `app.js` over `file://` - opening `dist/index.html` by double-click shows a blank
-page. Serve the folder instead: `npm run preview` (the same build pages.yml deploys,
+page. Serve the folder instead: `npm run preview` (the same build von-neumann-deploy.yml deploys,
 then esbuild's static server), or any static server.
 
 ## Preview a change before merge
@@ -191,7 +191,7 @@ checked *before* merge, two ways, and neither needs a merge-to-check:
   paper the diff touches, `paper-pdfs` (the typeset PDFs). Serve the unzipped
   `frontend-dist` folder (see the note above); open a `paper-pdfs` PDF directly.
 - **Locally, at CI parity.** `npm run preview` reproduces the exact CI build and
-  serves it. (In-app links to paper PDFs 404 locally: pages.yml injects those into
+  serves it. (In-app links to paper PDFs 404 locally: von-neumann-deploy.yml injects those into
   `dist/papers/` only at deploy time; review the PDFs via the `paper-pdfs` artifact.)
 
 ## Layered tests (attribution by blame surface)

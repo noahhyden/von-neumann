@@ -20,7 +20,13 @@ def _dead_pid() -> int:
     return p.pid
 
 
-def _write(root: Path, name: str, pid: int, state: str = "running", started: str = "2026-01-01T00:00:00+00:00") -> None:
+def _write(
+    root: Path,
+    name: str,
+    pid: int,
+    state: str = "running",
+    started: str = "2026-01-01T00:00:00+00:00",
+) -> None:
     s = RunStatus(name=name, pid=pid, started_at=started, updated_at=started, state=state)  # type: ignore[arg-type]
     (status_dir(root) / f"{name}.json").write_text(s.model_dump_json())
 

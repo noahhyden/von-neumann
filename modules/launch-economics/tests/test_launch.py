@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from launch_economics.launch import (
     G0_M_S2,
     exhaust_velocity_m_s,

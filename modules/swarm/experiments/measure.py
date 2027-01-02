@@ -9,14 +9,12 @@ import os
 import statistics
 import sys
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 
+from experiments.stats_util import bootstrap_median_ci, loglog_slope_ci, sign_test_positive
 from swarm import SwarmParams, simulate_swarm
 from swarm.models import C_PC_PER_YEAR, KM_S_TO_PC_YR, N_HOP_BINS
 from swarm.sim import _build_kdtree, initial_state
-
-from experiments.stats_util import bootstrap_median_ci, loglog_slope_ci, sign_test_positive
 
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 # v3: per-run records carry ``total_arrivals`` (settlements + wasted trips).
@@ -29,24 +27,53 @@ SEEDS = [0x9E3779B9 + 2654435761 * k for k in range(2048)]
 # Per-measurement canonical N for the p2 fixed-N base sweeps (issue #38 follow-up): at-scale N=262,144 for the headline set, else the largest power of two regenerating in <= 1 min (REFERENCES.md, "Measurement design").
 P2_FIXED_N = {
     "lambda_sweep": 262144,  # at-scale (1-min N was 2048)
-    "branching": 262144,     # at-scale (1-min N was 8192)
-    "energy_tax": 2048,      # 57.3s 1-min N (slingshot policies are the costly part; not at-scale)
-    "concurrency": 262144,   # at-scale (1-min N was 32768); records the per-event step trace
-    "floor_bracket": 262144, # at-scale (1-min N was 32768)
+    "branching": 262144,  # at-scale (1-min N was 8192)
+    "energy_tax": 2048,  # 57.3s 1-min N (slingshot policies are the costly part; not at-scale)
+    "concurrency": 262144,  # at-scale (1-min N was 32768); records the per-event step trace
+    "floor_bracket": 262144,  # at-scale (1-min N was 32768)
     "retarget_cap": 262144,  # at-scale: the no-plateau finding is sharpest at max N. 723s @ 32 seeds
-    "dt_artifact": 262144,   # at-scale (1-min N was 8192; fixed-step rows use the pointer path)
-    "clumpiness": 4096,      # 26.4s 1-min N (Thomas-cluster fields are costly; not at-scale)
+    "dt_artifact": 262144,  # at-scale (1-min N was 8192; fixed-step rows use the pointer path)
+    "clumpiness": 4096,  # 26.4s 1-min N (Thomas-cluster fields are costly; not at-scale)
 }
 
 
-_FS_LADDER = [(300, 48), (600, 48), (1200, 48), (2400, 48), (4800, 32),
-              (9600, 32), (24000, 24), (48000, 16), (200000, 8)]
-_FS_EDGE_LADDER = [(300, 32), (600, 32), (1200, 24), (2400, 16), (4800, 12),
-                   (9600, 12), (24000, 10), (48000, 8), (200000, 6)]
+_FS_LADDER = [
+    (300, 48),
+    (600, 48),
+    (1200, 48),
+    (2400, 48),
+    (4800, 32),
+    (9600, 32),
+    (24000, 24),
+    (48000, 16),
+    (200000, 8),
+]
+_FS_EDGE_LADDER = [
+    (300, 32),
+    (600, 32),
+    (1200, 24),
+    (2400, 16),
+    (4800, 12),
+    (9600, 12),
+    (24000, 10),
+    (48000, 8),
+    (200000, 6),
+]
 
 # At-scale finite-size p2 ladder: N = 2^8..2^18 (11 points) with a linear 32->8 seed ramp, shared by the base, interior-edge and periodic-control companions.
-_FS_P2_LADDER = [(256, 32), (512, 30), (1024, 27), (2048, 25), (4096, 22), (8192, 20),
-                 (16384, 18), (32768, 15), (65536, 13), (131072, 10), (262144, 8)]
+_FS_P2_LADDER = [
+    (256, 32),
+    (512, 30),
+    (1024, 27),
+    (2048, 25),
+    (4096, 22),
+    (8192, 20),
+    (16384, 18),
+    (32768, 15),
+    (65536, 13),
+    (131072, 10),
+    (262144, 8),
+]
 
 
 # --------------------------------------------------------------------------------------------
@@ -59,10 +86,15 @@ _DEFAULT_CAP = SwarmParams.model_fields["max_retargets"].default
 # Converged cap: at N>=200,000 the tax plateaus by cap 64-128 and caps 128/256 agree to every printed digit (REFERENCES.md, "The retarget-cap plateau").
 _CONVERGED_CAP = 128
 
-_PROV_LAMCAP = {"speed_cap_c": "max(0.05, 2*lambda)", "max_retargets": SwarmParams.model_fields["max_retargets"].default}
+_PROV_LAMCAP = {
+    "speed_cap_c": "max(0.05, 2*lambda)",
+    "max_retargets": SwarmParams.model_fields["max_retargets"].default,
+}
 _PROV_04 = {"speed_cap_c": 0.4, "max_retargets": SwarmParams.model_fields["max_retargets"].default}
-_PROV_DEF = {"speed_cap_c": SwarmParams.model_fields["speed_cap_c"].default,
-             "max_retargets": SwarmParams.model_fields["max_retargets"].default}
+_PROV_DEF = {
+    "speed_cap_c": SwarmParams.model_fields["speed_cap_c"].default,
+    "max_retargets": SwarmParams.model_fields["max_retargets"].default,
+}
 
 
 def _apply_slice(seeds: list[int]) -> list[int]:
@@ -86,6 +118,7 @@ SHARDABLE = {"finite_size_periodic"}
 
 # --------------------------------------------------------------------------------------------
 
+
 def _worker_count() -> int:
     """Number of worker processes: SWARM_WORKERS if set to a positive int, else os.cpu_count()."""
     env = os.environ.get("SWARM_WORKERS")
@@ -104,7 +137,9 @@ def _paired_worker(args: tuple[str, str, dict, int]) -> tuple[dict, dict]:
     mode_base, mode_treat, params, seed = args
     # record_steps=False: this worker only reads scalar aggregates via record(), never the per-event trace.
     b = simulate_swarm(SwarmParams(coordination=mode_base, **params), seed=seed, record_steps=False)
-    t = simulate_swarm(SwarmParams(coordination=mode_treat, **params), seed=seed, record_steps=False)
+    t = simulate_swarm(
+        SwarmParams(coordination=mode_treat, **params), seed=seed, record_steps=False
+    )
     return (record(b), record(t))
 
 
@@ -115,7 +150,9 @@ def _single_worker(args: tuple[str, dict, int]) -> dict:
     return record(r)
 
 
-def _concurrency_worker(args: tuple[str, dict, int, tuple[float, ...]]) -> tuple[str, int, int, dict[float, int]]:
+def _concurrency_worker(
+    args: tuple[str, dict, int, tuple[float, ...]],
+) -> tuple[str, int, int, dict[float, int]]:
     """One (mode, seed) concurrency run."""
     mode, params, seed, bins = args
     r = simulate_swarm(SwarmParams(coordination=mode, **params), seed=seed)
@@ -130,22 +167,33 @@ def _concurrency_worker(args: tuple[str, dict, int, tuple[float, ...]]) -> tuple
     return (mode, seed, peak, per_bin)
 
 
-def _clumpy_paired_worker(args: tuple[dict, int]) -> tuple[dict, dict, list[int], list[int], list[int], list[int]]:
+def _clumpy_paired_worker(
+    args: tuple[dict, int],
+) -> tuple[dict, dict, list[int], list[int], list[int], list[int]]:
     """Paired instant/lightspeed clumpy run."""
     params, seed = args
     # Hop histograms come from state counters (carried on the record/result), not from the per-event trace, so record_steps=False is safe here too.
     b = simulate_swarm(SwarmParams(coordination="instant", **params), seed=seed, record_steps=False)
-    t = simulate_swarm(SwarmParams(coordination="lightspeed", **params), seed=seed, record_steps=False)
-    return (record(b), record(t),
-            list(b.settle_hop_hist), list(b.wasted_hop_hist),
-            list(t.settle_hop_hist), list(t.wasted_hop_hist))
+    t = simulate_swarm(
+        SwarmParams(coordination="lightspeed", **params), seed=seed, record_steps=False
+    )
+    return (
+        record(b),
+        record(t),
+        list(b.settle_hop_hist),
+        list(b.wasted_hop_hist),
+        list(t.settle_hop_hist),
+        list(t.wasted_hop_hist),
+    )
 
 
 def _dt_paired_worker(args: tuple[dict, int]) -> tuple[float | None, float | None]:
     """Paired instant/lightspeed dt-artifact run. Returns (t100_instant, t100_lightspeed)."""
     params, seed = args
     i = simulate_swarm(SwarmParams(coordination="instant", **params), seed=seed, record_steps=False)
-    l = simulate_swarm(SwarmParams(coordination="lightspeed", **params), seed=seed, record_steps=False)
+    l = simulate_swarm(
+        SwarmParams(coordination="lightspeed", **params), seed=seed, record_steps=False
+    )
     return (i.t100_years, l.t100_years)
 
 
@@ -176,12 +224,18 @@ def _parallel_map(worker, args_list: list, *, label: str = "", on_result=None):
 
 # --------------------------------------------------------------------------------------------
 
+
 def record(r) -> dict:
     """The scalar metrics of one run, as a plain dict (JSON-serialisable, no objects)."""
     return {
-        "t25": r.t25_years, "t50": r.t50_years, "t75": r.t75_years,
-        "t90": r.t90_years, "t99": r.t99_years, "t100": r.t100_years,
-        "final_settled": r.final_settled, "n_stars": r.n_stars,
+        "t25": r.t25_years,
+        "t50": r.t50_years,
+        "t75": r.t75_years,
+        "t90": r.t90_years,
+        "t99": r.t99_years,
+        "t100": r.t100_years,
+        "final_settled": r.final_settled,
+        "n_stars": r.n_stars,
         "total_launched": r.total_probes_launched,
         "total_arrivals": r.total_arrivals,
         "wasted_arrivals": r.wasted_arrivals,
@@ -201,16 +255,32 @@ def summarize(xs: list[float]) -> dict:
     """Median, IQR, seeded bootstrap 95% CI, sign test, and mean for a per-seed list."""
     xs = [x for x in xs if x is not None]
     if not xs:
-        return {"n": 0, "median": None, "iqr_lo": None, "iqr_hi": None,
-                "ci_lo": None, "ci_hi": None, "mean": None, "seeds_pos": 0, "seeds_nonzero": 0, "p": 1.0}
+        return {
+            "n": 0,
+            "median": None,
+            "iqr_lo": None,
+            "iqr_hi": None,
+            "ci_lo": None,
+            "ci_hi": None,
+            "mean": None,
+            "seeds_pos": 0,
+            "seeds_nonzero": 0,
+            "p": 1.0,
+        }
     ys = sorted(xs)
     _, blo, bhi = bootstrap_median_ci(ys)
     kpos, nnz, p = sign_test_positive(ys)
     return {
-        "n": len(ys), "median": statistics.median(ys),
-        "iqr_lo": ys[len(ys) // 4], "iqr_hi": ys[(3 * len(ys)) // 4],
-        "ci_lo": blo, "ci_hi": bhi, "mean": statistics.fmean(ys),
-        "seeds_pos": kpos, "seeds_nonzero": nnz, "p": p,
+        "n": len(ys),
+        "median": statistics.median(ys),
+        "iqr_lo": ys[len(ys) // 4],
+        "iqr_hi": ys[(3 * len(ys)) // 4],
+        "ci_lo": blo,
+        "ci_hi": bhi,
+        "mean": statistics.fmean(ys),
+        "seeds_pos": kpos,
+        "seeds_nonzero": nnz,
+        "p": p,
     }
 
 
@@ -223,7 +293,7 @@ def pct_delta(treat: float, base: float) -> float | None:
 
 def through_origin_slope(xs: list[float], ys: list[float]) -> float | None:
     """Least-squares slope of ``y = a*x`` through the origin: a = sum(x*y)/sum(x^2)."""
-    pairs = [(x, y) for x, y in zip(xs, ys) if y is not None]
+    pairs = [(x, y) for x, y in zip(xs, ys, strict=False) if y is not None]
     denom = sum(x * x for x, _ in pairs)
     if denom == 0:
         return None
@@ -310,7 +380,7 @@ def clark_evans_R(xs: list[float], ys: list[float], zs: list[float], box_side_pc
     for i in range(n):
         total += _kd_nn_other_d2(kd, xs, ys, zs, i) ** 0.5
     observed = total / n
-    rho = n / (box_side_pc ** 3)
+    rho = n / (box_side_pc**3)
     expected = 0.55396 / (rho ** (1.0 / 3.0))
     return observed / expected
 
@@ -368,7 +438,9 @@ def _sweep(name: str, config: dict, items: dict, compute, *, p2: bool = False) -
                 continue
             if rec["sig"] == sig:
                 done[rec["key"]] = rec["block"]
-    path.write_text("".join(json.dumps({"sig": sig, "key": k, "block": b}) + "\n" for k, b in done.items()))
+    path.write_text(
+        "".join(json.dumps({"sig": sig, "key": k, "block": b}) + "\n" for k, b in done.items())
+    )
     global _ROW_SIDECAR
     _ROW_SIDECAR = _rows_sidecar(name)
     if _FORCE:
@@ -394,8 +466,12 @@ def write_result(name: str, config: dict, payload: dict) -> Path:
     """Write ``<name>.json`` (or ``<name>.shardN_K.json`` when running a seed slice)."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     out = RESULTS_DIR / f"{name}{_shard_suffix()}.json"
-    doc: dict = {"schema_version": SCHEMA_VERSION, "generator": "experiments.measure",
-                 "measurement": name, "config": config}
+    doc: dict = {
+        "schema_version": SCHEMA_VERSION,
+        "generator": "experiments.measure",
+        "measurement": name,
+        "config": config,
+    }
     if _SEED_SLICE is not None:
         doc["_shard"] = {"index": _SEED_SLICE[0], "count": _SEED_SLICE[1]}
     doc.update(payload)
@@ -432,17 +508,26 @@ def _p2_has_companion(name: str) -> bool:
     return "p2" in json.loads(out.read_text())
 
 
-def _paired(mode_treat: str, *, seeds: list[int], mode_base: str = "instant", **params) -> list[tuple[dict, dict]]:
+def _paired(
+    mode_treat: str, *, seeds: list[int], mode_base: str = "instant", **params
+) -> list[tuple[dict, dict]]:
     """Fill each seeded galaxy under ``mode_base`` and ``mode_treat`` (same seed); return records."""
     args = [(mode_base, mode_treat, params, s) for s in seeds]
     done = _load_rows()
     pending = [a for a in args if _row_key(a) not in done]
     if len(pending) < len(args):
-        print(f"    [resume] reusing {len(args) - len(pending)}/{len(args)} completed seed runs", flush=True)
+        print(
+            f"    [resume] reusing {len(args) - len(pending)}/{len(args)} completed seed runs",
+            flush=True,
+        )
     # executor.map preserves input order, so rows come back in seed order regardless of which
-    fresh = _parallel_map(_paired_worker, pending, label="seed",
-                          on_result=lambda i, r: _append_row(_row_key(pending[i]), r))
-    done.update({_row_key(a): r for a, r in zip(pending, fresh)})
+    fresh = _parallel_map(
+        _paired_worker,
+        pending,
+        label="seed",
+        on_result=lambda i, r: _append_row(_row_key(pending[i]), r),
+    )
+    done.update({_row_key(a): r for a, r in zip(pending, fresh, strict=False)})
     return [tuple(done[_row_key(a)]) for a in args]
 
 
@@ -455,19 +540,27 @@ def _tax_block(rows: list[tuple[dict, dict]]) -> dict:
     # Energy tax: extra wasted-journey kinetic energy over the baseline's useful (winning) energy,
     e_extra = [t["wasted_energy_c2"] - b["wasted_energy_c2"] for b, t in rows]
     e_useful = [b["settle_energy_c2"] for b, t in rows]
-    energy_pct_1x = [ex / eu * 100.0 if eu else None for ex, eu in zip(e_extra, e_useful)]
-    energy_pct_2x = [2.0 * ex / eu * 100.0 if eu else None for ex, eu in zip(e_extra, e_useful)]
+    energy_pct_1x = [
+        ex / eu * 100.0 if eu else None for ex, eu in zip(e_extra, e_useful, strict=False)
+    ]
+    energy_pct_2x = [
+        2.0 * ex / eu * 100.0 if eu else None for ex, eu in zip(e_extra, e_useful, strict=False)
+    ]
     probes_pct = [pct_delta(t["total_launched"], b["total_launched"]) for b, t in rows]
     return {
-        "fuel_pct": summarize(fuel_pct), "fuel_abs": summarize(fuel_abs),
-        "time_pct": summarize(time_pct), "travel_pct": summarize(travel_pct),
-        "energy_pct_1x": summarize(energy_pct_1x), "energy_pct_2x": summarize(energy_pct_2x),
+        "fuel_pct": summarize(fuel_pct),
+        "fuel_abs": summarize(fuel_abs),
+        "time_pct": summarize(time_pct),
+        "travel_pct": summarize(travel_pct),
+        "energy_pct_1x": summarize(energy_pct_1x),
+        "energy_pct_2x": summarize(energy_pct_2x),
         "probes_pct": summarize(probes_pct),
         "per_seed": [{"base": b, "treat": t} for b, t in rows],
     }
 
 
 # --------------------------------------------------------------------------------------------
+
 
 def bounce_depth(wasted_arrivals: int, n_stars: int) -> float:
     """Instant-run bounce depth b = W_inst / N (wasted arrivals per star)."""
@@ -490,25 +583,45 @@ def locate_plateau(b_by_cap: dict[int, float], threshold: float = 0.05) -> int |
     return None
 
 
-def _instant_bounce_sweep(seeds: list[int], n_stars: int, caps: list[int]) -> dict[int, list[float]]:
+def _instant_bounce_sweep(
+    seeds: list[int], n_stars: int, caps: list[int]
+) -> dict[int, list[float]]:
     """Instant-only fold at each cap over the seed ensemble; returns ``{cap: [b per seed]}``."""
-    args = [("instant",
-             dict(n_stars=n_stars, policy="powered", probe_speed_c=0.2, speed_cap_c=0.4,
-                  stepping="event", max_retargets=cap),
-             seed)
-            for cap in caps for seed in seeds]
+    args = [
+        (
+            "instant",
+            {
+                "n_stars": n_stars,
+                "policy": "powered",
+                "probe_speed_c": 0.2,
+                "speed_cap_c": 0.4,
+                "stepping": "event",
+                "max_retargets": cap,
+            },
+            seed,
+        )
+        for cap in caps
+        for seed in seeds
+    ]
     recs = _parallel_map(_single_worker, args, label="instant")
     out: dict[int, list[float]] = {}
     idx = 0
     for cap in caps:
-        out[cap] = [bounce_depth(recs[idx + j]["wasted_arrivals"], n_stars) for j in range(len(seeds))]
+        out[cap] = [
+            bounce_depth(recs[idx + j]["wasted_arrivals"], n_stars) for j in range(len(seeds))
+        ]
         idx += len(seeds)
     return out
 
 
-def locate_plateau_report(n_stars: int, *, caps: list[int] | None = None,
-                          seeds: list[int] | None = None, threshold: float = 0.05,
-                          paired: bool = False) -> dict:
+def locate_plateau_report(
+    n_stars: int,
+    *,
+    caps: list[int] | None = None,
+    seeds: list[int] | None = None,
+    threshold: float = 0.05,
+    paired: bool = False,
+) -> dict:
     """Locate cap*(N) from instant-only bounce depth; optionally one paired run for the tax."""
     caps = sorted(set(caps if caps is not None else [8, 16, 32]))
     seeds = seeds if seeds is not None else SEEDS[:8]
@@ -521,49 +634,87 @@ def locate_plateau_report(n_stars: int, *, caps: list[int] | None = None,
         b = b_by_cap[cap]
         ladder.append({"cap": cap, "b_median": b, "delta_b": None if prev is None else b - prev})
         prev = b
-    report = {"n_stars": n_stars, "n_seeds": len(seeds), "caps": caps,
-              "threshold": threshold, "ladder": ladder, "cap_star": cap_star, "paired": None}
+    report = {
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "caps": caps,
+        "threshold": threshold,
+        "ladder": ladder,
+        "cap_star": cap_star,
+        "paired": None,
+    }
     if paired and cap_star is not None:
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", max_retargets=cap_star)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            max_retargets=cap_star,
+        )
         report["paired"] = {"cap": cap_star, "fuel_pct": _tax_block(rows)["fuel_pct"]}
     return report
 
 
 def _print_plateau_report(rep: dict) -> None:
     """Human-readable dump of a ``locate_plateau_report`` result."""
-    print(f"plateau locator: N={rep['n_stars']}, {rep['n_seeds']} seeds, "
-          f"threshold={rep['threshold']} (b = W_inst/N)")
+    print(
+        f"plateau locator: N={rep['n_stars']}, {rep['n_seeds']} seeds, "
+        f"threshold={rep['threshold']} (b = W_inst/N)"
+    )
     print(f"  {'cap':>5}  {'b_median':>10}  {'delta_b':>10}")
     for row in rep["ladder"]:
         db = "" if row["delta_b"] is None else f"{row['delta_b']:+.3f}"
         print(f"  {row['cap']:>5}  {row['b_median']:>10.3f}  {db:>10}")
     if rep["cap_star"] is None:
-        print("  cap* = none: no plateau in the tested ladder (cap is a lower bound; "
-              "extend --plateau-caps or run larger caps)")
+        print(
+            "  cap* = none: no plateau in the tested ladder (cap is a lower bound; "
+            "extend --plateau-caps or run larger caps)"
+        )
     else:
-        print(f"  cap* = {rep['cap_star']} (bounce depth flat past here; "
-              f"run one paired measurement here for the tax value)")
+        print(
+            f"  cap* = {rep['cap_star']} (bounce depth flat past here; "
+            f"run one paired measurement here for the tax value)"
+        )
     if rep["paired"] is not None:
         fp = rep["paired"]["fuel_pct"]
-        print(f"  paired tax at cap {rep['paired']['cap']}: "
-              f"fuel {fp['median']:.3f}% (95% CI {fp['ci_lo']:.3f}..{fp['ci_hi']:.3f})")
+        print(
+            f"  paired tax at cap {rep['paired']['cap']}: "
+            f"fuel {fp['median']:.3f}% (95% CI {fp['ci_lo']:.3f}..{fp['ci_hi']:.3f})"
+        )
 
 
 # --------------------------------------------------------------------------------------------
+
 
 def m_lambda_sweep(*, n_stars: int = 500, n_seeds: int = 512) -> None:
     """Headline: fuel/time/travel/energy tax vs Lambda = v/c (powered, event, lightspeed vs instant)."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.01, 0.03, 0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "mode_base": "instant", "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(lam: float) -> dict:
         print(f"    Lambda={lam}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam), stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            stepping="event",
+        )
         return _tax_block(rows)
 
     data = _sweep("lambda_sweep", config, {str(lam): lam for lam in lambdas}, one, p2=False)
@@ -574,14 +725,28 @@ def p2_lambda_sweep(*, n_stars: int = P2_FIXED_N["lambda_sweep"], n_seeds: int =
     """P2 companion to ``m_lambda_sweep``: at-scale N=262,144, 128 seeds (see P2_FIXED_N)."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.01, 0.03, 0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "mode_base": "instant", "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(lam: float) -> dict:
         print(f"    [p2] Lambda={lam}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam), stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            stepping="event",
+        )
         return _tax_block(rows)
 
     data = _sweep("lambda_sweep", config, {str(lam): lam for lam in lambdas}, one, p2=True)
@@ -592,14 +757,28 @@ def m_lambda_sweep_scale(*, n_stars: int = 200_000, n_seeds: int = 8) -> None:
     """N=200k companion to the headline speed sweep: does tax ~ v/c linearity hold at scale?"""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.01, 0.03, 0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "mode_base": "instant", "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(lam: float) -> dict:
         print(f"    Lambda={lam}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam), stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            stepping="event",
+        )
         return _tax_block(rows)
 
     data = _sweep("lambda_sweep_scale", config, {str(lam): lam for lam in lambdas}, one, p2=False)
@@ -610,14 +789,28 @@ def p2_lambda_sweep_scale(*, n_stars: int = 524_288, n_seeds: int = 8) -> None:
     """P2 companion to ``m_lambda_sweep_scale``: at-scale N=524_288."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.01, 0.03, 0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "mode_base": "instant", "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(lam: float) -> dict:
         print(f"    [p2] Lambda={lam}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam), stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            stepping="event",
+        )
         return _tax_block(rows)
 
     data = _sweep("lambda_sweep_scale", config, {str(lam): lam for lam in lambdas}, one, p2=True)
@@ -630,16 +823,30 @@ def m_branching(*, n_stars: int = 400, n_seeds: int = 32) -> None:
     # Swept high (to 16) so the saturation claim is tested, not asserted from a 3-point plateau:
     offspring = [2, 3, 4, 8, 16]
     lambdas = [0.05, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "offspring": offspring, "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "offspring": offspring,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[float, int]) -> dict:
         lam, off = item
         print(f"    Lambda={lam} offspring={off}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam),
-                       offspring_per_settlement=off, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            offspring_per_settlement=off,
+            stepping="event",
+        )
         return _tax_block(rows)
 
     items = {f"lam{lam}_off{off}": (lam, off) for lam in lambdas for off in offspring}
@@ -652,16 +859,30 @@ def p2_branching(*, n_stars: int = P2_FIXED_N["branching"], n_seeds: int = 32) -
     seeds = SEEDS[:n_seeds]
     offspring = [2, 3, 4, 8, 16]
     lambdas = [0.05, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "offspring": offspring, "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "offspring": offspring,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[float, int]) -> dict:
         lam, off = item
         print(f"    [p2] Lambda={lam} offspring={off}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam),
-                       offspring_per_settlement=off, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            offspring_per_settlement=off,
+            stepping="event",
+        )
         return _tax_block(rows)
 
     items = {f"lam{lam}_off{off}": (lam, off) for lam in lambdas for off in offspring}
@@ -674,16 +895,30 @@ def m_branching_scale(*, n_stars: int = 200_000, n_seeds: int = 6) -> None:
     seeds = SEEDS[:n_seeds]
     offspring = [2, 3, 4, 8]
     lambdas = [0.05, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "offspring": offspring, "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "offspring": offspring,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[float, int]) -> dict:
         lam, off = item
         print(f"    Lambda={lam} offspring={off}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam),
-                       offspring_per_settlement=off, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            offspring_per_settlement=off,
+            stepping="event",
+        )
         return _tax_block(rows)
 
     items = {f"lam{lam}_off{off}": (lam, off) for lam in lambdas for off in offspring}
@@ -696,16 +931,30 @@ def p2_branching_scale(*, n_stars: int = 524_288, n_seeds: int = 6) -> None:
     seeds = SEEDS[:n_seeds]
     offspring = [2, 3, 4, 8]
     lambdas = [0.05, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "offspring": offspring, "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "offspring": offspring,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[float, int]) -> dict:
         lam, off = item
         print(f"    [p2] Lambda={lam} offspring={off}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam),
-                       offspring_per_settlement=off, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            offspring_per_settlement=off,
+            stepping="event",
+        )
         return _tax_block(rows)
 
     items = {f"lam{lam}_off{off}": (lam, off) for lam in lambdas for off in offspring}
@@ -717,9 +966,15 @@ def m_energy_tax(*, n_stars: int = 400, n_seeds: int = 32) -> None:
     """Energy-weighted tax per policy: count-tax vs (1/2)v^2-weighted tax (1x and 2x brackets)."""
     seeds = SEEDS[:n_seeds]
     policies = ["powered", "slingshot_nearest", "slingshot_maxboost"]
-    config = {**_PROV_DEF, "policies": policies, "n_stars": n_stars, "n_seeds": len(seeds),
-              "mode_treat": "lightspeed", "stepping": "event",
-              "note": "energy_pct_1x/2x are the flyby/rendezvous bracket; relativistic excess < 3.1% to 0.2c"}
+    config = {
+        **_PROV_DEF,
+        "policies": policies,
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+        "note": "energy_pct_1x/2x are the flyby/rendezvous bracket; relativistic excess < 3.1% to 0.2c",
+    }
 
     def one(pol: str) -> dict:
         print(f"    policy={pol}", flush=True)
@@ -728,7 +983,7 @@ def m_energy_tax(*, n_stars: int = 400, n_seeds: int = 32) -> None:
         # effective speed of wasted vs winning journeys (median over seeds), for the discussion
         v_wasted = [t["mean_wasted_speed_km_s"] for _, t in rows if t["mean_wasted_speed_km_s"] > 0]
         block["mean_wasted_speed_km_s"] = statistics.median(v_wasted) if v_wasted else 0.0
-        block["lambda_eff"] = (block["mean_wasted_speed_km_s"] * KM_S_TO_PC_YR / C_PC_PER_YEAR)
+        block["lambda_eff"] = block["mean_wasted_speed_km_s"] * KM_S_TO_PC_YR / C_PC_PER_YEAR
         return block
 
     data = _sweep("energy_tax", config, {pol: pol for pol in policies}, one, p2=False)
@@ -739,9 +994,15 @@ def p2_energy_tax(*, n_stars: int = P2_FIXED_N["energy_tax"], n_seeds: int = 32)
     """P2 companion to ``m_energy_tax``: N=400 -> the 1-min-ceiling p2 N (see P2_FIXED_N)."""
     seeds = SEEDS[:n_seeds]
     policies = ["powered", "slingshot_nearest", "slingshot_maxboost"]
-    config = {**_PROV_DEF, "policies": policies, "n_stars": n_stars, "n_seeds": len(seeds),
-              "mode_treat": "lightspeed", "stepping": "event",
-              "note": "energy_pct_1x/2x are the flyby/rendezvous bracket; relativistic excess < 3.1% to 0.2c"}
+    config = {
+        **_PROV_DEF,
+        "policies": policies,
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+        "note": "energy_pct_1x/2x are the flyby/rendezvous bracket; relativistic excess < 3.1% to 0.2c",
+    }
 
     def one(pol: str) -> dict:
         print(f"    [p2] policy={pol}", flush=True)
@@ -749,7 +1010,7 @@ def p2_energy_tax(*, n_stars: int = P2_FIXED_N["energy_tax"], n_seeds: int = 32)
         block = _tax_block(rows)
         v_wasted = [t["mean_wasted_speed_km_s"] for _, t in rows if t["mean_wasted_speed_km_s"] > 0]
         block["mean_wasted_speed_km_s"] = statistics.median(v_wasted) if v_wasted else 0.0
-        block["lambda_eff"] = (block["mean_wasted_speed_km_s"] * KM_S_TO_PC_YR / C_PC_PER_YEAR)
+        block["lambda_eff"] = block["mean_wasted_speed_km_s"] * KM_S_TO_PC_YR / C_PC_PER_YEAR
         return block
 
     data = _sweep("energy_tax", config, {pol: pol for pol in policies}, one, p2=True)
@@ -759,61 +1020,131 @@ def p2_energy_tax(*, n_stars: int = P2_FIXED_N["energy_tax"], n_seeds: int = 32)
 def m_finite_size(*, n_seeds_by_n: list[tuple[int, int]] = _FS_LADDER) -> None:
     """Fuel tax % vs system size over a 16x span (300..4800), powered, Lambda=0.2, event."""
     # High-seed sweep reaching N=200,000 (near-linear since #30), with seeds scaled down as N grows to hold the median tight.
-    config = {**_PROV_04, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **_PROV_04,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
         print(f"    N={n} ({k} seeds)", flush=True)
-        rows = _paired("lightspeed", seeds=SEEDS[:k], n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=SEEDS[:k],
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+        )
         return _tax_block(rows)
 
     data = _sweep("finite_size", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=False)
-    per_n_fuel = {n: [pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
-                      for r in data[str(n)]["per_seed"]] for n, _ in n_seeds_by_n}
+    per_n_fuel = {
+        n: [
+            pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
+            for r in data[str(n)]["per_seed"]
+        ]
+        for n, _ in n_seeds_by_n
+    }
     # Scale trend, computed here so it regenerates from source (not only stated in the paper prose):
     ns = [n for n, _ in n_seeds_by_n]
-    slope, slope_lo, slope_hi = loglog_slope_ci([math.log10(n) for n in ns],
-                                                [per_n_fuel[n] for n in ns])
-    write_result("finite_size", config,
-                 {"data": data,
-                  "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                                       "resample": "seeds within each N",
-                                       "slope": slope, "ci_lo": slope_lo, "ci_hi": slope_hi}})
+    slope, slope_lo, slope_hi = loglog_slope_ci(
+        [math.log10(n) for n in ns], [per_n_fuel[n] for n in ns]
+    )
+    write_result(
+        "finite_size",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "slope": slope,
+                "ci_lo": slope_lo,
+                "ci_hi": slope_hi,
+            },
+        },
+    )
 
 
 def p2_finite_size(*, n_seeds_by_n: list[tuple[int, int]] = _FS_P2_LADDER) -> None:
     """P2 companion to ``m_finite_size``: the full power-of-two ladder 256..262,144."""
-    config = {**_PROV_04, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **_PROV_04,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
         print(f"    [p2] N={n} ({k} seeds)", flush=True)
-        rows = _paired("lightspeed", seeds=SEEDS[:k], n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=SEEDS[:k],
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+        )
         return _tax_block(rows)
 
     data = _sweep("finite_size", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=True)
-    per_n_fuel = {n: [pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
-                      for r in data[str(n)]["per_seed"]] for n, _ in n_seeds_by_n}
+    per_n_fuel = {
+        n: [
+            pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
+            for r in data[str(n)]["per_seed"]
+        ]
+        for n, _ in n_seeds_by_n
+    }
     ns = [n for n, _ in n_seeds_by_n]
-    slope, slope_lo, slope_hi = loglog_slope_ci([math.log10(n) for n in ns],
-                                                [per_n_fuel[n] for n in ns])
-    write_p2_companion("finite_size", config,
-                 {"data": data,
-                  "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                                       "resample": "seeds within each N",
-                                       "slope": slope, "ci_lo": slope_lo, "ci_hi": slope_hi}})
+    slope, slope_lo, slope_hi = loglog_slope_ci(
+        [math.log10(n) for n in ns], [per_n_fuel[n] for n in ns]
+    )
+    write_p2_companion(
+        "finite_size",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "slope": slope,
+                "ci_lo": slope_lo,
+                "ci_hi": slope_hi,
+            },
+        },
+    )
 
 
-def _concurrency_ensemble(seeds: list[int], n_stars: int, lam: float,
-                          bins: list[float], *, max_retargets: int = _DEFAULT_CAP) -> dict:
+def _concurrency_ensemble(
+    seeds: list[int],
+    n_stars: int,
+    lam: float,
+    bins: list[float],
+    *,
+    max_retargets: int = _DEFAULT_CAP,
+) -> dict:
     """Run the paired instant/lightspeed concurrency ensemble in parallel over (seed, mode)."""
     modes = ("instant", "lightspeed")
-    params = dict(n_stars=n_stars, policy="powered", probe_speed_c=lam,
-                  speed_cap_c=max(0.05, 2 * lam), stepping="event", max_retargets=max_retargets)
+    params = {
+        "n_stars": n_stars,
+        "policy": "powered",
+        "probe_speed_c": lam,
+        "speed_cap_c": max(0.05, 2 * lam),
+        "stepping": "event",
+        "max_retargets": max_retargets,
+    }
     args = [(mode, params, s, tuple(bins)) for s in seeds for mode in modes]
     results = _parallel_map(_concurrency_worker, args, label="seed")
     # Bucket back per mode, preserving seed order (args are emitted seed-then-mode, so the mode
@@ -836,10 +1167,16 @@ def _concurrency_ensemble(seeds: list[int], n_stars: int, lam: float,
                 m, clo, chi = bootstrap_median_ci(xs)
             else:
                 m = clo = chi = None
-            meds.append(m); clos.append(clo); chis.append(chi)
-        data[mode] = {"coverage": bins, "in_flight_median": meds,
-                      "in_flight_ci_lo": clos, "in_flight_ci_hi": chis,
-                      "peak_in_flight_median": statistics.median(peak[mode]) if peak[mode] else None}
+            meds.append(m)
+            clos.append(clo)
+            chis.append(chi)
+        data[mode] = {
+            "coverage": bins,
+            "in_flight_median": meds,
+            "in_flight_ci_lo": clos,
+            "in_flight_ci_hi": chis,
+            "peak_in_flight_median": statistics.median(peak[mode]) if peak[mode] else None,
+        }
     return data
 
 
@@ -850,10 +1187,18 @@ def m_concurrency(*, n_stars: int = 500, n_seeds: int = 16) -> None:
     # coverage fractions to 0.90 in steps of 0.05, then fine tail bins into the final few percent
     bins = [round(i / 20, 2) for i in range(1, 19)] + [0.95, 0.97, 0.99]
     data = _concurrency_ensemble(seeds, n_stars, lam, bins)
-    write_result("concurrency",
-                 {**_PROV_LAMCAP, "policy": "powered", "lambda": lam, "n_stars": n_stars, "n_seeds": len(seeds),
-                  "stepping": "event"},
-                 {"data": data})
+    write_result(
+        "concurrency",
+        {
+            **_PROV_LAMCAP,
+            "policy": "powered",
+            "lambda": lam,
+            "n_stars": n_stars,
+            "n_seeds": len(seeds),
+            "stepping": "event",
+        },
+        {"data": data},
+    )
 
 
 def p2_concurrency(*, n_stars: int = P2_FIXED_N["concurrency"], n_seeds: int = 32) -> None:
@@ -862,10 +1207,18 @@ def p2_concurrency(*, n_stars: int = P2_FIXED_N["concurrency"], n_seeds: int = 3
     lam = 0.2
     bins = [round(i / 20, 2) for i in range(1, 19)] + [0.95, 0.97, 0.99]
     data = _concurrency_ensemble(seeds, n_stars, lam, bins)
-    write_p2_companion("concurrency",
-                       {**_PROV_LAMCAP, "policy": "powered", "lambda": lam, "n_stars": n_stars, "n_seeds": len(seeds),
-                        "stepping": "event"},
-                       {"data": data})
+    write_p2_companion(
+        "concurrency",
+        {
+            **_PROV_LAMCAP,
+            "policy": "powered",
+            "lambda": lam,
+            "n_stars": n_stars,
+            "n_seeds": len(seeds),
+            "stepping": "event",
+        },
+        {"data": data},
+    )
 
 
 def m_concurrency_scale(*, n_stars: int = 200_000, n_seeds: int = 8) -> None:
@@ -874,10 +1227,18 @@ def m_concurrency_scale(*, n_stars: int = 200_000, n_seeds: int = 8) -> None:
     lam = 0.2
     bins = [round(i / 20, 2) for i in range(1, 19)] + [0.95, 0.97, 0.99]
     data = _concurrency_ensemble(seeds, n_stars, lam, bins)
-    write_result("concurrency_scale",
-                 {**_PROV_LAMCAP, "policy": "powered", "lambda": lam, "n_stars": n_stars, "n_seeds": len(seeds),
-                  "stepping": "event"},
-                 {"data": data})
+    write_result(
+        "concurrency_scale",
+        {
+            **_PROV_LAMCAP,
+            "policy": "powered",
+            "lambda": lam,
+            "n_stars": n_stars,
+            "n_seeds": len(seeds),
+            "stepping": "event",
+        },
+        {"data": data},
+    )
 
 
 def p2_concurrency_scale(*, n_stars: int = 524_288, n_seeds: int = 8) -> None:
@@ -886,33 +1247,71 @@ def p2_concurrency_scale(*, n_stars: int = 524_288, n_seeds: int = 8) -> None:
     lam = 0.2
     bins = [round(i / 20, 2) for i in range(1, 19)] + [0.95, 0.97, 0.99]
     data = _concurrency_ensemble(seeds, n_stars, lam, bins)
-    write_p2_companion("concurrency_scale",
-                       {**_PROV_LAMCAP, "policy": "powered", "lambda": lam, "n_stars": n_stars, "n_seeds": len(seeds),
-                        "stepping": "event"},
-                       {"data": data})
+    write_p2_companion(
+        "concurrency_scale",
+        {
+            **_PROV_LAMCAP,
+            "policy": "powered",
+            "lambda": lam,
+            "n_stars": n_stars,
+            "n_seeds": len(seeds),
+            "stepping": "event",
+        },
+        {"data": data},
+    )
 
 
-def _floor_bracket_body(name: str, config: dict, seeds: list[int], n_stars: int, lambdas: list[float],
-                        p2: bool = False, max_retargets: int = _DEFAULT_CAP) -> dict:
+def _floor_bracket_body(
+    name: str,
+    config: dict,
+    seeds: list[int],
+    n_stars: int,
+    lambdas: list[float],
+    p2: bool = False,
+    max_retargets: int = _DEFAULT_CAP,
+) -> dict:
     """Shared floor-bracket ensemble body (used by ``m_floor_bracket`` and its p2 companion)."""
     modes = ("instant", "lightspeed", "inflight")
 
     def one(lam: float) -> dict:
         print(f"    Lambda={lam}", flush=True)
         cap = max(0.05, 2 * lam)
-        params = dict(n_stars=n_stars, policy="powered", probe_speed_c=lam,
-                      speed_cap_c=cap, stepping="event", max_retargets=max_retargets)
+        params = {
+            "n_stars": n_stars,
+            "policy": "powered",
+            "probe_speed_c": lam,
+            "speed_cap_c": cap,
+            "stepping": "event",
+            "max_retargets": max_retargets,
+        }
         args = [(mode, params, s) for mode in modes for s in seeds]
         recs = _parallel_map(_single_worker, args, label=f"lam={lam}")
-        runs = {mode: recs[i * len(seeds):(i + 1) * len(seeds)] for i, mode in enumerate(modes)}
+        runs = {mode: recs[i * len(seeds) : (i + 1) * len(seeds)] for i, mode in enumerate(modes)}
+
         def rel(mode: str, field: str) -> dict:
-            return summarize([pct_delta(runs[mode][i][field], runs["instant"][i][field]) for i in range(len(seeds))])
+            return summarize(
+                [
+                    pct_delta(runs[mode][i][field], runs["instant"][i][field])
+                    for i in range(len(seeds))
+                ]
+            )
+
         return {
-            "wasted_arrivals_median": {m: statistics.median([r["wasted_arrivals"] for r in runs[m]]) for m in runs},
-            "wasted_travel_pc_median": {m: statistics.median([r["wasted_travel_pc"] for r in runs[m]]) for m in runs},
-            "t100_median": {m: statistics.median([r["t100"] for r in runs[m] if r["t100"]]) for m in runs},
-            "midflight_aborts_median": {m: statistics.median([r["midflight_aborts"] for r in runs[m]]) for m in runs},
-            "travel_pct_over_instant": {m: rel(m, "wasted_travel_pc") for m in ("lightspeed", "inflight")},
+            "wasted_arrivals_median": {
+                m: statistics.median([r["wasted_arrivals"] for r in runs[m]]) for m in runs
+            },
+            "wasted_travel_pc_median": {
+                m: statistics.median([r["wasted_travel_pc"] for r in runs[m]]) for m in runs
+            },
+            "t100_median": {
+                m: statistics.median([r["t100"] for r in runs[m] if r["t100"]]) for m in runs
+            },
+            "midflight_aborts_median": {
+                m: statistics.median([r["midflight_aborts"] for r in runs[m]]) for m in runs
+            },
+            "travel_pct_over_instant": {
+                m: rel(m, "wasted_travel_pc") for m in ("lightspeed", "inflight")
+            },
             "time_pct_over_instant": {m: rel(m, "t100") for m in ("lightspeed", "inflight")},
             "per_seed": {m: runs[m] for m in runs},
         }
@@ -924,8 +1323,15 @@ def m_floor_bracket(*, n_stars: int = 400, n_seeds: int = 48) -> None:
     """instant / inflight / lightspeed: how much of the decision-site tax survives in-flight relay."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "modes": ["instant", "lightspeed", "inflight"], "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "modes": ["instant", "lightspeed", "inflight"],
+        "stepping": "event",
+    }
     data = _floor_bracket_body("floor_bracket", config, seeds, n_stars, lambdas, p2=False)
     write_result("floor_bracket", config, {"data": data})
 
@@ -934,8 +1340,15 @@ def p2_floor_bracket(*, n_stars: int = P2_FIXED_N["floor_bracket"], n_seeds: int
     """P2 companion to ``m_floor_bracket``: at-scale N=262,144, 32 seeds (see P2_FIXED_N)."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "modes": ["instant", "lightspeed", "inflight"], "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "modes": ["instant", "lightspeed", "inflight"],
+        "stepping": "event",
+    }
     data = _floor_bracket_body("floor_bracket", config, seeds, n_stars, lambdas, p2=True)
     write_p2_companion("floor_bracket", config, {"data": data})
 
@@ -944,8 +1357,15 @@ def m_floor_bracket_scale(*, n_stars: int = 200_000, n_seeds: int = 8) -> None:
     """N=200k companion to the floor bracket: how much of the (already tiny, ~1.5%) tax survives in-flight relay at scale?"""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "modes": ["instant", "lightspeed", "inflight"], "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "modes": ["instant", "lightspeed", "inflight"],
+        "stepping": "event",
+    }
     data = _floor_bracket_body("floor_bracket_scale", config, seeds, n_stars, lambdas, p2=False)
     write_result("floor_bracket_scale", config, {"data": data})
 
@@ -954,8 +1374,15 @@ def p2_floor_bracket_scale(*, n_stars: int = 524_288, n_seeds: int = 8) -> None:
     """P2 companion to ``m_floor_bracket_scale``: at-scale N=524_288."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "modes": ["instant", "lightspeed", "inflight"], "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "modes": ["instant", "lightspeed", "inflight"],
+        "stepping": "event",
+    }
     data = _floor_bracket_body("floor_bracket_scale", config, seeds, n_stars, lambdas, p2=True)
     write_p2_companion("floor_bracket_scale", config, {"data": data})
 
@@ -964,13 +1391,29 @@ def m_retarget_cap(*, n_stars: int = 400, n_seeds: int = 32) -> None:
     """Fuel tax vs the max_retargets bookkeeping cap: show the result is insensitive to it."""
     seeds = SEEDS[:n_seeds]
     caps = [2, 4, 8, 16, 32, 64, 128, 256]
-    config = {**{"speed_cap_c": 0.4, "max_retargets": caps}, "policy": "powered", "lambda": 0.2, "n_stars": n_stars, "n_seeds": len(seeds),
-              "caps": caps, "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **{"speed_cap_c": 0.4, "max_retargets": caps},
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "caps": caps,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(cap: int) -> dict:
         print(f"    max_retargets={cap}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", max_retargets=cap)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            max_retargets=cap,
+        )
         return _tax_block(rows)
 
     data = _sweep("retarget_cap", config, {str(cap): cap for cap in caps}, one, p2=False)
@@ -981,13 +1424,29 @@ def p2_retarget_cap(*, n_stars: int = P2_FIXED_N["retarget_cap"], n_seeds: int =
     """P2 companion to ``m_retarget_cap``: N=400 -> the 1-min-ceiling p2 N (see P2_FIXED_N)."""
     seeds = SEEDS[:n_seeds]
     caps = [2, 4, 8, 16, 32, 64, 128, 256]
-    config = {**{"speed_cap_c": 0.4, "max_retargets": caps}, "policy": "powered", "lambda": 0.2, "n_stars": n_stars, "n_seeds": len(seeds),
-              "caps": caps, "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **{"speed_cap_c": 0.4, "max_retargets": caps},
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "caps": caps,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(cap: int) -> dict:
         print(f"    [p2] max_retargets={cap}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", max_retargets=cap)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            max_retargets=cap,
+        )
         return _tax_block(rows)
 
     data = _sweep("retarget_cap", config, {str(cap): cap for cap in caps}, one, p2=True)
@@ -998,13 +1457,29 @@ def m_retarget_cap_scale(*, n_stars: int = 200_000, n_seeds: int = 8) -> None:
     """N=200k companion to the re-target-cap sweep: does insensitivity to the bookkeeping cap hold at scale?"""
     seeds = SEEDS[:n_seeds]
     caps = [2, 4, 8, 16, 32, 64, 128, 256]
-    config = {**{"speed_cap_c": 0.4, "max_retargets": caps}, "policy": "powered", "lambda": 0.2, "n_stars": n_stars, "n_seeds": len(seeds),
-              "caps": caps, "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **{"speed_cap_c": 0.4, "max_retargets": caps},
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "caps": caps,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(cap: int) -> dict:
         print(f"    max_retargets={cap}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", max_retargets=cap)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            max_retargets=cap,
+        )
         return _tax_block(rows)
 
     data = _sweep("retarget_cap_scale", config, {str(cap): cap for cap in caps}, one, p2=False)
@@ -1015,13 +1490,29 @@ def p2_retarget_cap_scale(*, n_stars: int = 262_144, n_seeds: int = 8) -> None:
     """P2 companion to ``m_retarget_cap_scale``: N=200_000 -> N=262_144 (next p2 above 200k)."""
     seeds = SEEDS[:n_seeds]
     caps = [2, 4, 8, 16, 32, 64, 128, 256]
-    config = {**{"speed_cap_c": 0.4, "max_retargets": caps}, "policy": "powered", "lambda": 0.2, "n_stars": n_stars, "n_seeds": len(seeds),
-              "caps": caps, "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **{"speed_cap_c": 0.4, "max_retargets": caps},
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "caps": caps,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(cap: int) -> dict:
         print(f"    [p2] max_retargets={cap}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", max_retargets=cap)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            max_retargets=cap,
+        )
         return _tax_block(rows)
 
     data = _sweep("retarget_cap_scale", config, {str(cap): cap for cap in caps}, one, p2=True)
@@ -1032,21 +1523,36 @@ def m_dt_artifact(*, n_stars: int = 300, n_seeds: int = 32) -> None:
     """Fill-time tax vs fixed timestep, collapsing to ~0 at the event (dt->0) limit."""
     seeds = SEEDS[:n_seeds]
     dts = [5000.0, 2000.0, 1000.0, 500.0, 250.0]
-    config = {**_PROV_DEF, "policy": "slingshot_nearest", "n_stars": n_stars, "n_seeds": len(seeds), "dts": dts}
+    config = {
+        **_PROV_DEF,
+        "policy": "slingshot_nearest",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "dts": dts,
+    }
 
     def one(dt: float | None) -> dict:
         label = f"dt={dt:.0f}" if dt is not None else "event"
         print(f"    {label}", flush=True)
-        common = dict(n_stars=n_stars, policy="slingshot_nearest")
-        common.update({"stepping": "event"} if dt is None else {"stepping": "fixed", "dt_years": dt})
+        common = {"n_stars": n_stars, "policy": "slingshot_nearest"}
+        common.update(
+            {"stepping": "event"} if dt is None else {"stepping": "fixed", "dt_years": dt}
+        )
         args = [(common, s) for s in seeds]
         pairs = _parallel_map(_dt_paired_worker, args, label=label)
         pens = [((l - i) / i * 100.0) for (i, l) in pairs if i and l]
         kpos, nnz, _ = sign_test_positive(pens)
-        return {"dt": dt, "label": label, "time_pct": summarize(pens),
-                "seeds_pos": kpos, "seeds_nonzero": nnz}
+        return {
+            "dt": dt,
+            "label": label,
+            "time_pct": summarize(pens),
+            "seeds_pos": kpos,
+            "seeds_nonzero": nnz,
+        }
 
-    rows_out = list(_sweep("dt_artifact", config, {str(dt): dt for dt in dts + [None]}, one, p2=False).values())
+    rows_out = list(
+        _sweep("dt_artifact", config, {str(dt): dt for dt in dts + [None]}, one, p2=False).values()
+    )
     write_result("dt_artifact", config, {"rows": rows_out})
 
 
@@ -1054,27 +1560,50 @@ def p2_dt_artifact(*, n_stars: int = P2_FIXED_N["dt_artifact"], n_seeds: int = 3
     """P2 companion to ``m_dt_artifact``: N=300 -> N=512 (70% larger, cleanly p2)."""
     seeds = SEEDS[:n_seeds]
     dts = [5000.0, 2000.0, 1000.0, 500.0, 250.0]
-    config = {**_PROV_DEF, "policy": "slingshot_nearest", "n_stars": n_stars, "n_seeds": len(seeds), "dts": dts}
+    config = {
+        **_PROV_DEF,
+        "policy": "slingshot_nearest",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "dts": dts,
+    }
 
     def one(dt: float | None) -> dict:
         label = f"dt={dt:.0f}" if dt is not None else "event"
         print(f"    [p2] {label}", flush=True)
-        common = dict(n_stars=n_stars, policy="slingshot_nearest")
-        common.update({"stepping": "event"} if dt is None else {"stepping": "fixed", "dt_years": dt})
+        common = {"n_stars": n_stars, "policy": "slingshot_nearest"}
+        common.update(
+            {"stepping": "event"} if dt is None else {"stepping": "fixed", "dt_years": dt}
+        )
         args = [(common, s) for s in seeds]
         pairs = _parallel_map(_dt_paired_worker, args, label=label)
         pens = [((l - i) / i * 100.0) for (i, l) in pairs if i and l]
         kpos, nnz, _ = sign_test_positive(pens)
-        return {"dt": dt, "label": label, "time_pct": summarize(pens),
-                "seeds_pos": kpos, "seeds_nonzero": nnz}
+        return {
+            "dt": dt,
+            "label": label,
+            "time_pct": summarize(pens),
+            "seeds_pos": kpos,
+            "seeds_nonzero": nnz,
+        }
 
-    rows_out = list(_sweep("dt_artifact", config, {str(dt): dt for dt in dts + [None]}, one, p2=True).values())
+    rows_out = list(
+        _sweep("dt_artifact", config, {str(dt): dt for dt in dts + [None]}, one, p2=True).values()
+    )
     write_p2_companion("dt_artifact", config, {"rows": rows_out})
 
 
-def _clumpiness_run(name: str, config: dict, seeds: list[int], n_stars: int, lambdas: list[float],
-                    levels: list[tuple[str, dict]], r_seed_count: int = 16, p2: bool = False,
-                    max_retargets: int = _DEFAULT_CAP) -> dict:
+def _clumpiness_run(
+    name: str,
+    config: dict,
+    seeds: list[int],
+    n_stars: int,
+    lambdas: list[float],
+    levels: list[tuple[str, dict]],
+    r_seed_count: int = 16,
+    p2: bool = False,
+    max_retargets: int = _DEFAULT_CAP,
+) -> dict:
     """Shared clumpy-field sweep body, used by ``m_clumpiness`` (N=500) and its scale companion."""
 
     def one(level: tuple[str, dict]) -> dict:
@@ -1084,7 +1613,9 @@ def _clumpiness_run(name: str, config: dict, seeds: list[int], n_stars: int, lam
         r_vals = []
         for s in seeds[:r_seed_count]:
             st = initial_state(SwarmParams(n_stars=n_stars, policy="powered", **field_kw), seed=s)
-            r_vals.append(clark_evans_R(st.xs, st.ys, st.zs, SwarmParams(n_stars=n_stars).box_side_pc))
+            r_vals.append(
+                clark_evans_R(st.xs, st.ys, st.zs, SwarmParams(n_stars=n_stars).box_side_pc)
+            )
         clumpiness_R = statistics.median(r_vals)
         per_lambda = {}
         # Per-seed fuel tax at each Lambda, to fit a through-origin slope per seed afterwards.
@@ -1092,12 +1623,20 @@ def _clumpiness_run(name: str, config: dict, seeds: list[int], n_stars: int, lam
         for lam in lambdas:
             print(f"      Lambda={lam}", flush=True)
             # Aggregate hop-length histograms across seeds (for the stratified d-cancellation test).
-            hist = {m: {"settle": [0] * N_HOP_BINS, "wasted": [0] * N_HOP_BINS}
-                    for m in ("instant", "lightspeed")}
+            hist = {
+                m: {"settle": [0] * N_HOP_BINS, "wasted": [0] * N_HOP_BINS}
+                for m in ("instant", "lightspeed")
+            }
             base_waste_frac = []
-            params = dict(n_stars=n_stars, policy="powered", probe_speed_c=lam,
-                          speed_cap_c=max(0.05, 2 * lam), stepping="event",
-                          max_retargets=max_retargets, **field_kw)
+            params = dict(
+                n_stars=n_stars,
+                policy="powered",
+                probe_speed_c=lam,
+                speed_cap_c=max(0.05, 2 * lam),
+                stepping="event",
+                max_retargets=max_retargets,
+                **field_kw,
+            )
             # Parallel over seeds: each worker runs the paired instant/lightspeed pair AND returns
             args = [(params, s) for s in seeds]
             results = _parallel_map(_clumpy_paired_worker, args, label=f"lam={lam}")
@@ -1110,22 +1649,34 @@ def _clumpiness_run(name: str, config: dict, seeds: list[int], n_stars: int, lam
                     hist["lightspeed"]["settle"][k] += t_settle[k]
                     hist["lightspeed"]["wasted"][k] += t_wasted[k]
                 if rec_b["total_arrivals"]:
-                    base_waste_frac.append(rec_b["wasted_arrivals"] / rec_b["total_arrivals"] * 100.0)
+                    base_waste_frac.append(
+                        rec_b["wasted_arrivals"] / rec_b["total_arrivals"] * 100.0
+                    )
                 seed_tax[i][lam] = pct_delta(rec_t["wasted_arrivals"], rec_b["wasted_arrivals"])
             block = _tax_block(rows)
-            block["baseline_waste_frac_pct"] = summarize(base_waste_frac)  # perfect-info waste / all journeys
+            block["baseline_waste_frac_pct"] = summarize(
+                base_waste_frac
+            )  # perfect-info waste / all journeys
             block["hop_hist"] = hist
             per_lambda[str(lam)] = block
         # Per-seed through-origin slope a of tax = a*Lambda (predicted 1), then bootstrap over seeds.
-        slopes = [through_origin_slope(
-                    lambdas,
-                    [(seed_tax[i][lam] / 100.0 if seed_tax[i][lam] is not None else None) for lam in lambdas])
-                  for i in range(len(seeds))]
+        slopes = [
+            through_origin_slope(
+                lambdas,
+                [
+                    (seed_tax[i][lam] / 100.0 if seed_tax[i][lam] is not None else None)
+                    for lam in lambdas
+                ],
+            )
+            for i in range(len(seeds))
+        ]
         slopes = [a for a in slopes if a is not None]
         smed, slo, shi = bootstrap_median_ci(slopes)
         return {
             "clumpiness_R": clumpiness_R,
-            "slope_median": smed, "slope_ci_lo": slo, "slope_ci_hi": shi,
+            "slope_median": smed,
+            "slope_ci_lo": slo,
+            "slope_ci_hi": shi,
             "slope_per_seed": slopes,
             "per_lambda": per_lambda,
         }
@@ -1137,7 +1688,9 @@ def m_clumpiness(*, n_stars: int = 500, n_seeds: int = 48) -> None:
     """Does tax = Lambda survive a CLUMPY (non-uniform) field? [reviewer robustness ask]."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
-    n_clumps = 25  # ~20 stars/clump at N=500: dense enough to over-subscribe under 2-offspring branching
+    n_clumps = (
+        25  # ~20 stars/clump at N=500: dense enough to over-subscribe under 2-offspring branching
+    )
     # Levels: the exact uniform cube (null), then Thomas clumps tightening from near-uniform to
     levels = [
         ("uniform", {}),
@@ -1146,9 +1699,18 @@ def m_clumpiness(*, n_stars: int = 500, n_seeds: int = 48) -> None:
         ("sigma0.08", {"n_clumps": n_clumps, "clump_sigma_frac": 0.08}),
         ("sigma0.05", {"n_clumps": n_clumps, "clump_sigma_frac": 0.05}),
     ]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "n_clumps": n_clumps, "levels": [lb for lb, _ in levels],
-              "mode_base": "instant", "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "n_clumps": n_clumps,
+        "levels": [lb for lb, _ in levels],
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
     data = _clumpiness_run("clumpiness", config, seeds, n_stars, lambdas, levels, p2=False)
     write_result("clumpiness", config, {"data": data})
 
@@ -1165,9 +1727,18 @@ def p2_clumpiness(*, n_stars: int = P2_FIXED_N["clumpiness"], n_seeds: int = 48)
         ("sigma0.08", {"n_clumps": n_clumps, "clump_sigma_frac": 0.08}),
         ("sigma0.05", {"n_clumps": n_clumps, "clump_sigma_frac": 0.05}),
     ]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "n_clumps": n_clumps, "levels": [lb for lb, _ in levels],
-              "mode_base": "instant", "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "n_clumps": n_clumps,
+        "levels": [lb for lb, _ in levels],
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
     data = _clumpiness_run("clumpiness", config, seeds, n_stars, lambdas, levels, p2=True)
     write_p2_companion("clumpiness", config, {"data": data})
 
@@ -1184,10 +1755,21 @@ def m_clumpiness_scale(*, n_stars: int = 200_000, n_seeds: int = 8) -> None:
         ("sigma0.08", {"n_clumps": n_clumps, "clump_sigma_frac": 0.08}),
         ("sigma0.05", {"n_clumps": n_clumps, "clump_sigma_frac": 0.05}),
     ]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "n_clumps": n_clumps, "levels": [lb for lb, _ in levels],
-              "mode_base": "instant", "mode_treat": "lightspeed", "stepping": "event"}
-    data = _clumpiness_run("clumpiness_scale", config, seeds, n_stars, lambdas, levels, r_seed_count=8, p2=False)
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "n_clumps": n_clumps,
+        "levels": [lb for lb, _ in levels],
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
+    data = _clumpiness_run(
+        "clumpiness_scale", config, seeds, n_stars, lambdas, levels, r_seed_count=8, p2=False
+    )
     write_result("clumpiness_scale", config, {"data": data})
 
 
@@ -1203,10 +1785,21 @@ def p2_clumpiness_scale(*, n_stars: int = 262_144, n_seeds: int = 8) -> None:
         ("sigma0.08", {"n_clumps": n_clumps, "clump_sigma_frac": 0.08}),
         ("sigma0.05", {"n_clumps": n_clumps, "clump_sigma_frac": 0.05}),
     ]
-    config = {**_PROV_LAMCAP, "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "n_clumps": n_clumps, "levels": [lb for lb, _ in levels],
-              "mode_base": "instant", "mode_treat": "lightspeed", "stepping": "event"}
-    data = _clumpiness_run("clumpiness_scale", config, seeds, n_stars, lambdas, levels, r_seed_count=8, p2=True)
+    config = {
+        **_PROV_LAMCAP,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "n_clumps": n_clumps,
+        "levels": [lb for lb, _ in levels],
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
+    data = _clumpiness_run(
+        "clumpiness_scale", config, seeds, n_stars, lambdas, levels, r_seed_count=8, p2=True
+    )
     write_p2_companion("clumpiness_scale", config, {"data": data})
 
 
@@ -1219,10 +1812,16 @@ def m_validation(*, n_stars: int = 400) -> None:
         r = simulate_swarm(SwarmParams(n_stars=n, policy=pol, stepping="event"), seed=seed)
         out[pol] = {"t100": r.t100_years, "max_speed_km_s": r.max_probe_speed_km_s}
     speedup = out["powered"]["t100"] / out["slingshot_nearest"]["t100"]
-    write_result("validation",
-                 {**_PROV_DEF, "n_stars": n, "seed": seed, "stepping": "event"},
-                 {"policies": out, "nearest_speedup_over_powered": speedup,
-                  "nearest_beats_maxboost_on_time": out["slingshot_nearest"]["t100"] < out["slingshot_maxboost"]["t100"]})
+    write_result(
+        "validation",
+        {**_PROV_DEF, "n_stars": n, "seed": seed, "stepping": "event"},
+        {
+            "policies": out,
+            "nearest_speedup_over_powered": speedup,
+            "nearest_beats_maxboost_on_time": out["slingshot_nearest"]["t100"]
+            < out["slingshot_maxboost"]["t100"],
+        },
+    )
 
 
 def p2_validation(*, n_stars: int = 512) -> None:
@@ -1234,10 +1833,16 @@ def p2_validation(*, n_stars: int = 512) -> None:
         r = simulate_swarm(SwarmParams(n_stars=n, policy=pol, stepping="event"), seed=seed)
         out[pol] = {"t100": r.t100_years, "max_speed_km_s": r.max_probe_speed_km_s}
     speedup = out["powered"]["t100"] / out["slingshot_nearest"]["t100"]
-    write_p2_companion("validation",
-                       {**_PROV_DEF, "n_stars": n, "seed": seed, "stepping": "event"},
-                       {"policies": out, "nearest_speedup_over_powered": speedup,
-                        "nearest_beats_maxboost_on_time": out["slingshot_nearest"]["t100"] < out["slingshot_maxboost"]["t100"]})
+    write_p2_companion(
+        "validation",
+        {**_PROV_DEF, "n_stars": n, "seed": seed, "stepping": "event"},
+        {
+            "policies": out,
+            "nearest_speedup_over_powered": speedup,
+            "nearest_beats_maxboost_on_time": out["slingshot_nearest"]["t100"]
+            < out["slingshot_maxboost"]["t100"],
+        },
+    )
 
 
 def _interior_wasted(rec: dict, start_bin: int) -> int:
@@ -1249,84 +1854,161 @@ def _interior_settled(rec: dict, start_bin: int) -> int:
     return sum(rec["settle_wall_hist"][start_bin:])
 
 
-_FS_CONVERGED_LADDER = [(2**k, 2048) for k in range(3, 9)] + [(2**k, 1024) for k in range(9, 14)] + [
-    (2**14, 512), (2**15, 256), (2**16, 256), (2**17, 128), (2**18, 128)]
+_FS_CONVERGED_LADDER = (
+    [(2**k, 2048) for k in range(3, 9)]
+    + [(2**k, 1024) for k in range(9, 14)]
+    + [(2**14, 512), (2**15, 256), (2**16, 256), (2**17, 128), (2**18, 128)]
+)
 
 
-def m_finite_size_converged(*, n_seeds_by_n: list[tuple[int, int]] = _FS_CONVERGED_LADDER,
-                            max_retargets: int = 128) -> None:
+def m_finite_size_converged(
+    *, n_seeds_by_n: list[tuple[int, int]] = _FS_CONVERGED_LADDER, max_retargets: int = 128
+) -> None:
     """Fuel tax vs N at a CONVERGED retarget cap, powers of two 2^3..2^18, Lambda=0.2, event."""
     # 2^2 (N=4) is excluded: the tax there takes only 6 distinct values, so its median is a quantised lottery that wrecks any regression (REFERENCES.md, "Why the converged ladder starts at 2^3").
-    config = {"speed_cap_c": 0.4, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "max_retargets": max_retargets, "mode_treat": "lightspeed", "stepping": "event"}
+    config = {
+        "speed_cap_c": 0.4,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "max_retargets": max_retargets,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
         print(f"    N={n} ({k} seeds)", flush=True)
-        rows = _paired("lightspeed", seeds=SEEDS[:k], n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event",
-                       max_retargets=max_retargets)
+        rows = _paired(
+            "lightspeed",
+            seeds=SEEDS[:k],
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            max_retargets=max_retargets,
+        )
         if len(rows) != k:
             raise SystemExit(f"m_finite_size_converged: wanted {k} seeds at N={n}, got {len(rows)}")
         return _tax_block(rows)
 
     data = _sweep("finite_size_converged", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one)
-    per_n = {n: [pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
-                 for r in data[str(n)]["per_seed"]] for n, _ in n_seeds_by_n}
+    per_n = {
+        n: [
+            pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
+            for r in data[str(n)]["per_seed"]
+        ]
+        for n, _ in n_seeds_by_n
+    }
 
     def fit(lo: int, hi: int) -> dict:
         sub = [n for n, _ in n_seeds_by_n if lo <= n <= hi]
-        slope, slope_lo, slope_hi = loglog_slope_ci([math.log10(n) for n in sub], [per_n[n] for n in sub])
-        return {"n_lo": lo, "n_hi": hi, "rungs": len(sub),
-                "slope": slope, "ci_lo": slope_lo, "ci_hi": slope_hi}
+        slope, slope_lo, slope_hi = loglog_slope_ci(
+            [math.log10(n) for n in sub], [per_n[n] for n in sub]
+        )
+        return {
+            "n_lo": lo,
+            "n_hi": hi,
+            "rungs": len(sub),
+            "slope": slope,
+            "ci_lo": slope_lo,
+            "ci_hi": slope_hi,
+        }
 
-    write_result("finite_size_converged", config,
-                 {"data": data,
-                  "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                                       "resample": "seeds within each N",
-                                       "overall": fit(8, 2**18), "rise": fit(8, 512),
-                                       "decline": fit(512, 2**18), "top": fit(2**16, 2**18)}})
+    write_result(
+        "finite_size_converged",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "overall": fit(8, 2**18),
+                "rise": fit(8, 512),
+                "decline": fit(512, 2**18),
+                "top": fit(2**16, 2**18),
+            },
+        },
+    )
 
 
-def m_lambda_sweep_converged(*, n_stars: int = P2_FIXED_N["lambda_sweep"], n_seeds: int = 128,
-                             max_retargets: int = _CONVERGED_CAP) -> None:
+def m_lambda_sweep_converged(
+    *,
+    n_stars: int = P2_FIXED_N["lambda_sweep"],
+    n_seeds: int = 128,
+    max_retargets: int = _CONVERGED_CAP,
+) -> None:
     """The headline Lambda sweep at a CONVERGED retarget cap (the cap=8 p2 block understates it)."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.01, 0.03, 0.05, 0.1, 0.2]
-    config = {"speed_cap_c": "max(0.05, 2*lambda)", "max_retargets": max_retargets,
-              "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "mode_base": "instant", "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        "speed_cap_c": "max(0.05, 2*lambda)",
+        "max_retargets": max_retargets,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(lam: float) -> dict:
         print(f"    Lambda={lam}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam), stepping="event",
-                       max_retargets=max_retargets)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            stepping="event",
+            max_retargets=max_retargets,
+        )
         return _tax_block(rows)
 
     data = _sweep("lambda_sweep_converged", config, {str(lam): lam for lam in lambdas}, one)
     write_result("lambda_sweep_converged", config, {"data": data})
 
 
-def m_branching_converged(*, n_stars: int = P2_FIXED_N["branching"], n_seeds: int = 32,
-                          max_retargets: int = _CONVERGED_CAP) -> None:
+def m_branching_converged(
+    *,
+    n_stars: int = P2_FIXED_N["branching"],
+    n_seeds: int = 32,
+    max_retargets: int = _CONVERGED_CAP,
+) -> None:
     """Branching sweep at a CONVERGED retarget cap: does tax rising with k survive the cap fix?"""
     seeds = SEEDS[:n_seeds]
     offspring = [2, 3, 4, 8, 16]
     lambdas = [0.05, 0.2]
-    config = {"speed_cap_c": "max(0.05, 2*lambda)", "max_retargets": max_retargets,
-              "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "offspring": offspring, "mode_treat": "lightspeed",
-              "stepping": "event"}
+    config = {
+        "speed_cap_c": "max(0.05, 2*lambda)",
+        "max_retargets": max_retargets,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "offspring": offspring,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
 
     def one(item: tuple[float, int]) -> dict:
         lam, off = item
         print(f"    Lambda={lam} offspring={off}", flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n_stars, policy="powered",
-                       probe_speed_c=lam, speed_cap_c=max(0.05, 2 * lam),
-                       offspring_per_settlement=off, stepping="event",
-                       max_retargets=max_retargets)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n_stars,
+            policy="powered",
+            probe_speed_c=lam,
+            speed_cap_c=max(0.05, 2 * lam),
+            offspring_per_settlement=off,
+            stepping="event",
+            max_retargets=max_retargets,
+        )
         return _tax_block(rows)
 
     items = {f"{lam}|{off}": (lam, off) for lam in lambdas for off in offspring}
@@ -1334,35 +2016,63 @@ def m_branching_converged(*, n_stars: int = P2_FIXED_N["branching"], n_seeds: in
     write_result("branching_converged", config, {"data": data})
 
 
-def m_concurrency_converged(*, n_stars: int = P2_FIXED_N["concurrency"], n_seeds: int = 32,
-                            max_retargets: int = _CONVERGED_CAP) -> None:
+def m_concurrency_converged(
+    *,
+    n_stars: int = P2_FIXED_N["concurrency"],
+    n_seeds: int = 32,
+    max_retargets: int = _CONVERGED_CAP,
+) -> None:
     """In-flight probe population at a CONVERGED retarget cap (explains the time-vs-fuel ordering)."""
     seeds = SEEDS[:n_seeds]
     lam = 0.2
     bins = [round(i / 20, 2) for i in range(1, 19)] + [0.95, 0.97, 0.99]
     data = _concurrency_ensemble(seeds, n_stars, lam, bins, max_retargets=max_retargets)
-    write_result("concurrency_converged",
-                 {"speed_cap_c": "max(0.05, 2*lambda)", "max_retargets": max_retargets,
-                  "policy": "powered", "lambda": lam, "n_stars": n_stars,
-                  "n_seeds": len(seeds), "stepping": "event"},
-                 {"data": data})
+    write_result(
+        "concurrency_converged",
+        {
+            "speed_cap_c": "max(0.05, 2*lambda)",
+            "max_retargets": max_retargets,
+            "policy": "powered",
+            "lambda": lam,
+            "n_stars": n_stars,
+            "n_seeds": len(seeds),
+            "stepping": "event",
+        },
+        {"data": data},
+    )
 
 
-def m_floor_bracket_converged(*, n_stars: int = P2_FIXED_N["floor_bracket"], n_seeds: int = 32,
-                              max_retargets: int = _CONVERGED_CAP) -> None:
+def m_floor_bracket_converged(
+    *,
+    n_stars: int = P2_FIXED_N["floor_bracket"],
+    n_seeds: int = 32,
+    max_retargets: int = _CONVERGED_CAP,
+) -> None:
     """The instant/lightspeed/inflight bracket at a CONVERGED retarget cap."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
-    config = {"speed_cap_c": "max(0.05, 2*lambda)", "max_retargets": max_retargets,
-              "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "modes": ["instant", "lightspeed", "inflight"], "stepping": "event"}
-    data = _floor_bracket_body("floor_bracket_converged", config, seeds, n_stars, lambdas,
-                               max_retargets=max_retargets)
+    config = {
+        "speed_cap_c": "max(0.05, 2*lambda)",
+        "max_retargets": max_retargets,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "modes": ["instant", "lightspeed", "inflight"],
+        "stepping": "event",
+    }
+    data = _floor_bracket_body(
+        "floor_bracket_converged", config, seeds, n_stars, lambdas, max_retargets=max_retargets
+    )
     write_result("floor_bracket_converged", config, {"data": data})
 
 
-def m_clumpiness_converged(*, n_stars: int = P2_FIXED_N["clumpiness"], n_seeds: int = 48,
-                           max_retargets: int = _CONVERGED_CAP) -> None:
+def m_clumpiness_converged(
+    *,
+    n_stars: int = P2_FIXED_N["clumpiness"],
+    n_seeds: int = 48,
+    max_retargets: int = _CONVERGED_CAP,
+) -> None:
     """Non-uniform (Thomas cluster) field robustness at a CONVERGED retarget cap."""
     seeds = SEEDS[:n_seeds]
     lambdas = [0.05, 0.1, 0.2]
@@ -1374,35 +2084,61 @@ def m_clumpiness_converged(*, n_stars: int = P2_FIXED_N["clumpiness"], n_seeds: 
         ("sigma0.08", {"n_clumps": n_clumps, "clump_sigma_frac": 0.08}),
         ("sigma0.05", {"n_clumps": n_clumps, "clump_sigma_frac": 0.05}),
     ]
-    config = {"speed_cap_c": "max(0.05, 2*lambda)", "max_retargets": max_retargets,
-              "policy": "powered", "n_stars": n_stars, "n_seeds": len(seeds),
-              "lambdas": lambdas, "n_clumps": n_clumps, "levels": [lb for lb, _ in levels],
-              "mode_base": "instant", "mode_treat": "lightspeed", "stepping": "event"}
-    data = _clumpiness_run("clumpiness_converged", config, seeds, n_stars, lambdas, levels,
-                           max_retargets=max_retargets)
+    config = {
+        "speed_cap_c": "max(0.05, 2*lambda)",
+        "max_retargets": max_retargets,
+        "policy": "powered",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "lambdas": lambdas,
+        "n_clumps": n_clumps,
+        "levels": [lb for lb, _ in levels],
+        "mode_base": "instant",
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+    }
+    data = _clumpiness_run(
+        "clumpiness_converged", config, seeds, n_stars, lambdas, levels, max_retargets=max_retargets
+    )
     write_result("clumpiness_converged", config, {"data": data})
 
 
-def m_dt_artifact_converged(*, n_stars: int = P2_FIXED_N["dt_artifact"], n_seeds: int = 32,
-                            max_retargets: int = _CONVERGED_CAP) -> None:
+def m_dt_artifact_converged(
+    *,
+    n_stars: int = P2_FIXED_N["dt_artifact"],
+    n_seeds: int = 32,
+    max_retargets: int = _CONVERGED_CAP,
+) -> None:
     """The fill-time tax vs timestep at a CONVERGED retarget cap (the no-time-tax claim)."""
     seeds = SEEDS[:n_seeds]
     dts = [5000.0, 2000.0, 1000.0, 500.0, 250.0]
-    config = {"speed_cap_c": SwarmParams.model_fields["speed_cap_c"].default,
-              "max_retargets": max_retargets, "policy": "slingshot_nearest",
-              "n_stars": n_stars, "n_seeds": len(seeds), "dts": dts}
+    config = {
+        "speed_cap_c": SwarmParams.model_fields["speed_cap_c"].default,
+        "max_retargets": max_retargets,
+        "policy": "slingshot_nearest",
+        "n_stars": n_stars,
+        "n_seeds": len(seeds),
+        "dts": dts,
+    }
 
     def one(dt: float | None) -> dict:
         label = f"dt={dt:.0f}" if dt is not None else "event"
         print(f"    {label}", flush=True)
-        common = dict(n_stars=n_stars, policy="slingshot_nearest", max_retargets=max_retargets)
-        common.update({"stepping": "event"} if dt is None else {"stepping": "fixed", "dt_years": dt})
+        common = {"n_stars": n_stars, "policy": "slingshot_nearest", "max_retargets": max_retargets}
+        common.update(
+            {"stepping": "event"} if dt is None else {"stepping": "fixed", "dt_years": dt}
+        )
         args = [(common, s) for s in seeds]
         pairs = _parallel_map(_dt_paired_worker, args, label=label)
         pens = [((l - i) / i * 100.0) for (i, l) in pairs if i and l]
         kpos, nnz, _ = sign_test_positive(pens)
-        return {"dt": dt, "label": label, "time_pct": summarize(pens),
-                "seeds_positive": kpos, "seeds_nonzero": nnz}
+        return {
+            "dt": dt,
+            "label": label,
+            "time_pct": summarize(pens),
+            "seeds_positive": kpos,
+            "seeds_nonzero": nnz,
+        }
 
     items = {(f"dt{dt:.0f}" if dt is not None else "event"): dt for dt in [*dts, None]}
     data = _sweep("dt_artifact_converged", config, items, one)
@@ -1413,16 +2149,29 @@ def m_finite_size_interior(*, n_seeds_by_n: list[tuple[int, int]] = _FS_EDGE_LAD
     """Finite-size EDGE test (referee finding M1): does the with-N tax decline survive when the tax is measured on BULK stars only?"""
     # Shell start-bins for WALL_BIN_EDGES_NN=(0.5,1,1.5,2): shell>=1.0 NN -> bins 2.., shell>=2.0 -> bin 4.
     shells = {"all": 0, "interior_1nn": 2, "interior_2nn": 4}
-    config = {**_PROV_04, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "mode_treat": "lightspeed", "stepping": "event",
-              "shells_nn": {"interior_1nn": 1.0, "interior_2nn": 2.0},
-              "note": "tax on interior stars only (target >= shell mean-NN distances from any wall)"}
+    config = {
+        **_PROV_04,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+        "shells_nn": {"interior_1nn": 1.0, "interior_2nn": 2.0},
+        "note": "tax on interior stars only (target >= shell mean-NN distances from any wall)",
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
         print(f"    N={n} ({k} seeds)", flush=True)
-        rows = _paired("lightspeed", seeds=SEEDS[:k], n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=SEEDS[:k],
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+        )
         block = {"n_seeds": k}
         taxes = {}
         for name, sb in shells.items():
@@ -1438,7 +2187,9 @@ def m_finite_size_interior(*, n_seeds_by_n: list[tuple[int, int]] = _FS_EDGE_LAD
         block["_tax"] = taxes
         return block
 
-    data = _sweep("finite_size_interior", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=False)
+    data = _sweep(
+        "finite_size_interior", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=False
+    )
     per_n = {name: {n: data[str(n)]["_tax"][name] for n, _ in n_seeds_by_n} for name in shells}
     for block in data.values():
         del block["_tax"]
@@ -1447,25 +2198,47 @@ def m_finite_size_interior(*, n_seeds_by_n: list[tuple[int, int]] = _FS_EDGE_LAD
     for name in shells:
         slope, lo, hi = loglog_slope_ci([math.log10(n) for n in ns], [per_n[name][n] for n in ns])
         regressions[name] = {"slope": slope, "ci_lo": lo, "ci_hi": hi}
-    write_result("finite_size_interior", config,
-                 {"data": data,
-                  "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                                       "resample": "seeds within each N", "by_shell": regressions}})
+    write_result(
+        "finite_size_interior",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "by_shell": regressions,
+            },
+        },
+    )
 
 
 def p2_finite_size_interior(*, n_seeds_by_n: list[tuple[int, int]] = _FS_P2_LADDER) -> None:
     """P2 companion to ``m_finite_size_interior``: p2 ladder matched to the historical seed pattern."""
     shells = {"all": 0, "interior_1nn": 2, "interior_2nn": 4}
-    config = {**_PROV_04, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "mode_treat": "lightspeed", "stepping": "event",
-              "shells_nn": {"interior_1nn": 1.0, "interior_2nn": 2.0},
-              "note": "tax on interior stars only (target >= shell mean-NN distances from any wall)"}
+    config = {
+        **_PROV_04,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+        "shells_nn": {"interior_1nn": 1.0, "interior_2nn": 2.0},
+        "note": "tax on interior stars only (target >= shell mean-NN distances from any wall)",
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
         print(f"    [p2] N={n} ({k} seeds)", flush=True)
-        rows = _paired("lightspeed", seeds=SEEDS[:k], n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event")
+        rows = _paired(
+            "lightspeed",
+            seeds=SEEDS[:k],
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+        )
         block = {"n_seeds": k}
         taxes = {}
         for name, sb in shells.items():
@@ -1480,7 +2253,9 @@ def p2_finite_size_interior(*, n_seeds_by_n: list[tuple[int, int]] = _FS_P2_LADD
         block["_tax"] = taxes
         return block
 
-    data = _sweep("finite_size_interior", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=True)
+    data = _sweep(
+        "finite_size_interior", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=True
+    )
     per_n = {name: {n: data[str(n)]["_tax"][name] for n, _ in n_seeds_by_n} for name in shells}
     for block in data.values():
         del block["_tax"]
@@ -1489,16 +2264,32 @@ def p2_finite_size_interior(*, n_seeds_by_n: list[tuple[int, int]] = _FS_P2_LADD
     for name in shells:
         slope, lo, hi = loglog_slope_ci([math.log10(n) for n in ns], [per_n[name][n] for n in ns])
         regressions[name] = {"slope": slope, "ci_lo": lo, "ci_hi": hi}
-    write_p2_companion("finite_size_interior", config,
-                 {"data": data,
-                  "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                                       "resample": "seeds within each N", "by_shell": regressions}})
+    write_p2_companion(
+        "finite_size_interior",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "by_shell": regressions,
+            },
+        },
+    )
 
 
 def m_finite_size_periodic(*, n_seeds_by_n: list[tuple[int, int]] = _FS_EDGE_LADDER) -> None:
     """Finite-size EDGE test, second control (referee finding M1): the periodic-box cross-check."""
-    config = {**_PROV_04, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "mode_treat": "lightspeed", "stepping": "event", "periodic": True}
+    config = {
+        **_PROV_04,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+        "periodic": True,
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
@@ -1511,49 +2302,103 @@ def m_finite_size_periodic(*, n_seeds_by_n: list[tuple[int, int]] = _FS_EDGE_LAD
         if _SEED_SLICE is not None:
             label += f" [shard {_SEED_SLICE[0]}/{_SEED_SLICE[1]}]"
         print(label, flush=True)
-        rows = _paired("lightspeed", seeds=seeds, n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", periodic=True)
+        rows = _paired(
+            "lightspeed",
+            seeds=seeds,
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            periodic=True,
+        )
         return _tax_block(rows)
 
     data = _sweep("finite_size_periodic", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one)
-    per_n = {n: [pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
-                 for r in data[str(n)]["per_seed"]] for n, _ in n_seeds_by_n}
+    per_n = {
+        n: [
+            pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
+            for r in data[str(n)]["per_seed"]
+        ]
+        for n, _ in n_seeds_by_n
+    }
     ns = [n for n, _ in n_seeds_by_n]
     # Under a shard, scale_regression is a subset regression; the merge step recomputes it from the concatenated per-seed data.
     if _SEED_SLICE is None:
         slope, lo, hi = loglog_slope_ci([math.log10(n) for n in ns], [per_n[n] for n in ns])
     else:
         slope = lo = hi = None
-    write_result("finite_size_periodic", config,
-                 {"data": data,
-                  "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                                       "resample": "seeds within each N",
-                                       "slope": slope, "ci_lo": lo, "ci_hi": hi}})
+    write_result(
+        "finite_size_periodic",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "slope": slope,
+                "ci_lo": lo,
+                "ci_hi": hi,
+            },
+        },
+    )
 
 
 def p2_finite_size_periodic(*, n_seeds_by_n: list[tuple[int, int]] = _FS_P2_LADDER) -> None:
     """P2 companion to ``m_finite_size_periodic``: p2 ladder matched to the historical seed pattern."""
-    config = {**_PROV_04, "policy": "powered", "lambda": 0.2, "n_and_seeds": n_seeds_by_n,
-              "mode_treat": "lightspeed", "stepping": "event", "periodic": True}
+    config = {
+        **_PROV_04,
+        "policy": "powered",
+        "lambda": 0.2,
+        "n_and_seeds": n_seeds_by_n,
+        "mode_treat": "lightspeed",
+        "stepping": "event",
+        "periodic": True,
+    }
 
     def one(item: tuple[int, int]) -> dict:
         n, k = item
         print(f"    [p2] N={n} ({k} seeds, periodic)", flush=True)
-        rows = _paired("lightspeed", seeds=SEEDS[:k], n_stars=n, policy="powered",
-                       probe_speed_c=0.2, speed_cap_c=0.4, stepping="event", periodic=True)
+        rows = _paired(
+            "lightspeed",
+            seeds=SEEDS[:k],
+            n_stars=n,
+            policy="powered",
+            probe_speed_c=0.2,
+            speed_cap_c=0.4,
+            stepping="event",
+            periodic=True,
+        )
         return _tax_block(rows)
 
-    data = _sweep("finite_size_periodic", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=True)
-    per_n = {n: [pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
-                 for r in data[str(n)]["per_seed"]] for n, _ in n_seeds_by_n}
+    data = _sweep(
+        "finite_size_periodic", config, {str(n): (n, k) for n, k in n_seeds_by_n}, one, p2=True
+    )
+    per_n = {
+        n: [
+            pct_delta(r["treat"]["wasted_arrivals"], r["base"]["wasted_arrivals"])
+            for r in data[str(n)]["per_seed"]
+        ]
+        for n, _ in n_seeds_by_n
+    }
     ns = [n for n, _ in n_seeds_by_n]
     slope, lo, hi = loglog_slope_ci([math.log10(n) for n in ns], [per_n[n] for n in ns])
-    write_p2_companion("finite_size_periodic", config,
-                       {"data": data,
-                        "scale_regression": {"x": "log10(N)",
-                                             "unit": "percentage points per decade of N",
-                                             "resample": "seeds within each N",
-                                             "slope": slope, "ci_lo": lo, "ci_hi": hi}})
+    write_p2_companion(
+        "finite_size_periodic",
+        config,
+        {
+            "data": data,
+            "scale_regression": {
+                "x": "log10(N)",
+                "unit": "percentage points per decade of N",
+                "resample": "seeds within each N",
+                "slope": slope,
+                "ci_lo": lo,
+                "ci_hi": hi,
+            },
+        },
+    )
 
 
 MEASUREMENTS = {
@@ -1607,13 +2452,33 @@ P2_MEASUREMENTS = {
 }
 
 # Cheap-first order so an interrupted run lands the quick wins early.
-ORDER = ["validation", "dt_artifact", "retarget_cap", "energy_tax", "branching",
-         "lambda_sweep", "concurrency", "floor_bracket", "clumpiness", "finite_size",
-         "finite_size_converged", "lambda_sweep_converged", "branching_converged",
-         "concurrency_converged", "floor_bracket_converged", "clumpiness_converged",
-         "dt_artifact_converged", "finite_size_interior", "finite_size_periodic",
-         "concurrency_scale", "retarget_cap_scale", "lambda_sweep_scale",
-         "floor_bracket_scale", "clumpiness_scale", "branching_scale"]
+ORDER = [
+    "validation",
+    "dt_artifact",
+    "retarget_cap",
+    "energy_tax",
+    "branching",
+    "lambda_sweep",
+    "concurrency",
+    "floor_bracket",
+    "clumpiness",
+    "finite_size",
+    "finite_size_converged",
+    "lambda_sweep_converged",
+    "branching_converged",
+    "concurrency_converged",
+    "floor_bracket_converged",
+    "clumpiness_converged",
+    "dt_artifact_converged",
+    "finite_size_interior",
+    "finite_size_periodic",
+    "concurrency_scale",
+    "retarget_cap_scale",
+    "lambda_sweep_scale",
+    "floor_bracket_scale",
+    "clumpiness_scale",
+    "branching_scale",
+]
 
 
 def _merge_finite_size_periodic(shards: list[dict], config: dict) -> dict:
@@ -1642,9 +2507,14 @@ def _merge_finite_size_periodic(shards: list[dict], config: dict) -> dict:
     slope, lo, hi = loglog_slope_ci([math.log10(n) for n in ns], [per_n[n] for n in ns])
     return {
         "data": data,
-        "scale_regression": {"x": "log10(N)", "unit": "percentage points per decade of N",
-                             "resample": "seeds within each N",
-                             "slope": slope, "ci_lo": lo, "ci_hi": hi},
+        "scale_regression": {
+            "x": "log10(N)",
+            "unit": "percentage points per decade of N",
+            "resample": "seeds within each N",
+            "slope": slope,
+            "ci_lo": lo,
+            "ci_hi": hi,
+        },
     }
 
 
@@ -1760,8 +2630,9 @@ def _run_locate_plateau(argv: list[str]) -> None:
     if paired:
         argv[:] = [a for a in argv if a != "--plateau-paired"]
 
-    rep = locate_plateau_report(n_stars, caps=caps, seeds=SEEDS[:n_seeds],
-                                threshold=threshold, paired=paired)
+    rep = locate_plateau_report(
+        n_stars, caps=caps, seeds=SEEDS[:n_seeds], threshold=threshold, paired=paired
+    )
     _print_plateau_report(rep)
 
 
@@ -1800,16 +2671,16 @@ def main(argv: list[str]) -> None:
         if _SEED_SLICE is not None and (p2_mode or name not in SHARDABLE):
             # p2 companions aren't shardable in this pass - see p2_finite_size_periodic docstring.
             print(
-                f"[skip] {name} ({'--p2' if p2_mode else '--seed-slice active'}; "
-                f"not shardable)",
+                f"[skip] {name} ({'--p2' if p2_mode else '--seed-slice active'}; not shardable)",
                 flush=True,
             )
             continue
         if p2_mode:
             out = RESULTS_DIR / f"{name}.json"
             if not out.exists():
-                print(f"[skip] {name} (no historical file yet - run without --p2 first)",
-                      flush=True)
+                print(
+                    f"[skip] {name} (no historical file yet - run without --p2 first)", flush=True
+                )
                 continue
             if _p2_has_companion(name) and not force:
                 print(f"[skip] {name} (p2 companion present; --force to recompute)", flush=True)

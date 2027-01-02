@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from probe_sim.environment import solar_irradiance_w_m2
+
 from subsystems.thermal.thermal import size_radiator
 
 # --- Specific power, W/kg (flight system-level; solar is Redwire ROSA ~100-120 W/kg system-level, wing-level runs 4x higher, basis pinned per CLAUDE.md 1). See REFERENCES.md. ---

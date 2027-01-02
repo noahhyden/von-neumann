@@ -2,8 +2,6 @@
 
 import math
 
-import pytest
-
 from vn_core.uq.distributions import Fixed, Normal, Uniform
 from vn_core.uq.report import one_line_finding
 from vn_core.uq.sample import monte_carlo
@@ -12,8 +10,7 @@ from vn_core.uq.sobol import sobol_total_order
 
 def d_max(sample):
     return math.sqrt(
-        sample["S0"] * sample["area_m2"] * sample["efficiency"]
-        / sample["required_power_w"]
+        sample["S0"] * sample["area_m2"] * sample["efficiency"] / sample["required_power_w"]
     )
 
 

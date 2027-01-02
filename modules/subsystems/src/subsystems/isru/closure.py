@@ -39,9 +39,7 @@ def available_elements(
     """Elements present in a feedstock at or above the usable-abundance threshold."""
     if threshold_wt_pct < 0:
         raise ValueError("threshold_wt_pct must be non-negative")
-    return frozenset(
-        el for el, wt in composition_wt_pct.items() if wt >= threshold_wt_pct
-    )
+    return frozenset(el for el, wt in composition_wt_pct.items() if wt >= threshold_wt_pct)
 
 
 def part_producible_locally(part: Part, available: frozenset[str]) -> bool:
@@ -54,7 +52,5 @@ def closure_ceiling(parts: list[Part], available: frozenset[str]) -> float:
     total = sum(p.mass_kg for p in parts)
     if total <= 0:
         raise ValueError("total part mass must be positive")
-    local = sum(
-        p.mass_kg for p in parts if part_producible_locally(p, available)
-    )
+    local = sum(p.mass_kg for p in parts if part_producible_locally(p, available))
     return local / total

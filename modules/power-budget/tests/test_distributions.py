@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from power_budget.distributions import (
     BRAIN_COMPUTE_FLOPS_DIST,
     COMPUTE_EFFICIENCY_FLOPS_PER_W_DIST,

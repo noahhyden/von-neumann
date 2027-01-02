@@ -1,12 +1,7 @@
 """reliability.distributions: sourced spreads for every REFERENCES.md band."""
 
-import math
-
-import pytest
-
 from subsystems.reliability.degradation import (
     ARRAY_DEGRADATION_BAND_PER_YR,
-    ARRAY_DEGRADATION_PER_YR,
     array_power_fraction,
 )
 from subsystems.reliability.distributions import (
@@ -14,7 +9,7 @@ from subsystems.reliability.distributions import (
     SATELLITE_HAZARD_PER_DAY_DIST,
 )
 from subsystems.reliability.mortality import SATELLITE_HAZARD_PER_DAY
-from vn_core.uq import LogUniform, Uniform, monte_carlo
+from vn_core.uq import LogUniform, monte_carlo
 
 
 def test_array_degradation_band_matches_source():
@@ -25,7 +20,11 @@ def test_array_degradation_band_matches_source():
 def test_satellite_hazard_is_loguniform_due_to_orders_of_magnitude_spread():
     assert isinstance(SATELLITE_HAZARD_PER_DAY_DIST, LogUniform)
     # Point value must sit inside the LogUniform range.
-    assert SATELLITE_HAZARD_PER_DAY_DIST.low < SATELLITE_HAZARD_PER_DAY < SATELLITE_HAZARD_PER_DAY_DIST.high
+    assert (
+        SATELLITE_HAZARD_PER_DAY_DIST.low
+        < SATELLITE_HAZARD_PER_DAY
+        < SATELLITE_HAZARD_PER_DAY_DIST.high
+    )
 
 
 def test_array_power_fraction_uq_shows_ten_year_spread():
@@ -38,4 +37,4 @@ def test_array_power_fraction_uq_shows_ten_year_spread():
     # The 90% CI should span at least 5 percentage points.
     assert (hi - lo) > 0.05
     # And every draw must sit inside [0, 1].
-    assert 0.0 < r.q05 and r.q95 < 1.0
+    assert r.q05 > 0.0 and r.q95 < 1.0

@@ -1,15 +1,11 @@
 """swarm.distributions: sourced spreads for every REFERENCES.md number."""
 
-import math
-
-import pytest
-
 from swarm.distributions import (
     POWERED_CRUISE_SPEED_C_DIST,
     STELLAR_DENSITY_PER_PC3_DIST,
 )
 from swarm.models import C_PC_PER_YEAR
-from vn_core.uq import LogUniform, Uniform, monte_carlo
+from vn_core.uq import LogUniform, monte_carlo
 
 
 def test_cruise_speed_loguniform_covers_the_paper_point_value():

@@ -6,7 +6,6 @@ from dataclasses import dataclass
 
 from launch_economics.launch import (
     exhaust_velocity_m_s,
-    propellant_fraction,
     rocket_equation_mass_ratio,
 )
 
@@ -32,10 +31,16 @@ class PropellantRoute:
 
 
 # Representative routes, Isp from launch-economics' sourced bands. See REFERENCES.md.
-LOX_LH2_FROM_WATER = PropellantRoute("LOX/LH2 (water-derived)", 450.0, needs_water=True, is_noble_gas=False)
-WATER_RESISTOJET = PropellantRoute("water electrothermal", 300.0, needs_water=True, is_noble_gas=False)
+LOX_LH2_FROM_WATER = PropellantRoute(
+    "LOX/LH2 (water-derived)", 450.0, needs_water=True, is_noble_gas=False
+)
+WATER_RESISTOJET = PropellantRoute(
+    "water electrothermal", 300.0, needs_water=True, is_noble_gas=False
+)
 XENON_HALL_EP = PropellantRoute("xenon Hall EP", 1800.0, needs_water=False, is_noble_gas=True)
-XENON_ION_EP = PropellantRoute("xenon ion EP (NEXT-C)", 4190.0, needs_water=False, is_noble_gas=True)
+XENON_ION_EP = PropellantRoute(
+    "xenon ion EP (NEXT-C)", 4190.0, needs_water=False, is_noble_gas=True
+)
 
 
 def reaction_mass_kg(delta_v_m_s: float, isp_s: float, dry_mass_kg: float) -> float:

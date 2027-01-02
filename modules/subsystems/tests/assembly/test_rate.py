@@ -1,7 +1,6 @@
 """assembly validation: the derivation, the sourced band, and the doubling clock."""
 
 import pytest
-
 from subsystems.assembly.rate import (
     AASM_SEED_MASS_KG,
     WORLD_CLASS_OEE,

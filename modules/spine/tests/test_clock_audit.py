@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import pytest
-
-from swarm.models import C_PC_PER_YEAR
-
 from spine import DAYS_PER_JULIAN_YEAR
+from swarm.models import C_PC_PER_YEAR
 
 # The definitions both modules cite (swarm/models.py header; spine/REFERENCES.md).
 SECONDS_PER_DAY = 86_400

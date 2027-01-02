@@ -56,13 +56,9 @@ def operational_range(
 ) -> RangeResult:
     """Max heliocentric distance (AU) at which the probe still reaches its target."""
     if not is_viable_at(array, factory, rep, lo_au, solar_constant=solar_constant):
-        return RangeResult(
-            operational_range_au=None, saturated=False, lo_au=lo_au, hi_au=hi_au
-        )
+        return RangeResult(operational_range_au=None, saturated=False, lo_au=lo_au, hi_au=hi_au)
     if is_viable_at(array, factory, rep, hi_au, solar_constant=solar_constant):
-        return RangeResult(
-            operational_range_au=hi_au, saturated=True, lo_au=lo_au, hi_au=hi_au
-        )
+        return RangeResult(operational_range_au=hi_au, saturated=True, lo_au=lo_au, hi_au=hi_au)
 
     lo, hi = lo_au, hi_au
     while hi - lo > tol_au:
@@ -71,6 +67,4 @@ def operational_range(
             lo = mid
         else:
             hi = mid
-    return RangeResult(
-        operational_range_au=lo, saturated=False, lo_au=lo_au, hi_au=hi_au
-    )
+    return RangeResult(operational_range_au=lo, saturated=False, lo_au=lo_au, hi_au=hi_au)

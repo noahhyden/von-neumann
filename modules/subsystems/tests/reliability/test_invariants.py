@@ -1,7 +1,6 @@
 """Fold-level invariants for reliability.mortality.step (issue #48, phase A)."""
 
 import pytest
-
 from subsystems.reliability.mortality import (
     FleetState,
     _verify_step_invariants,
@@ -15,6 +14,7 @@ def _before() -> FleetState:
 
 
 # --- [inv:rl-alive-monotone] alive_new <= alive_old ---
+
 
 def test_inv_rl_alive_monotone_positive():
     before = _before()
@@ -31,6 +31,7 @@ def test_inv_rl_alive_monotone_negative():
 
 # --- [inv:rl-alive-nonneg] alive_new >= 0 ---
 
+
 def test_inv_rl_alive_nonneg_positive():
     before = _before()
     after = step(before, hazard_per_day=1e-3)
@@ -45,6 +46,7 @@ def test_inv_rl_alive_nonneg_negative():
 
 
 # --- [inv:rl-day-monotone] day_new == day_old + 1 ---
+
 
 def test_inv_rl_day_monotone_positive():
     before = _before()
@@ -64,6 +66,7 @@ def test_inv_rl_day_monotone_negative():
 
 # --- [inv:rl-rng-advances] alive>0 => rng advances across a step ---
 
+
 def test_inv_rl_rng_advances_positive():
     before = _before()
     after = step(before, hazard_per_day=1e-3)
@@ -79,6 +82,7 @@ def test_inv_rl_rng_advances_negative():
 
 
 # --- integration: a live run trips no assertion ---
+
 
 def test_simulate_does_not_trip_invariants_across_hazards():
     for hazard in (0.0, 1e-4, 1e-3, 1e-2, 0.1):

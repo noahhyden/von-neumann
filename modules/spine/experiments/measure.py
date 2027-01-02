@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from statistics import median
 
-from swarm.models import SwarmParams
-from swarm.sim import simulate_swarm
-
 from spine.run import DAYS_PER_JULIAN_YEAR, derive_settle_time_years
 from spine.scenario import SpineScenario
+from swarm.models import SwarmParams
+from swarm.sim import simulate_swarm
 
 RESULTS = Path(__file__).resolve().parent / "results"
 
@@ -33,33 +33,40 @@ def _t100(
     offspring: int = 2,
 ) -> float | None:
     """Fill time (years to 100% settled) for one swarm run. Event mode is dt-independent."""
-    kw: dict[str, object] = dict(
-        n_stars=n_stars,
-        offspring_per_settlement=offspring,
-        settle_time_years=settle_years,
-        policy=policy,
-        stepping=stepping,
-    )
+    kw: dict[str, object] = {
+        "n_stars": n_stars,
+        "offspring_per_settlement": offspring,
+        "settle_time_years": settle_years,
+        "policy": policy,
+        "stepping": stepping,
+    }
     if stepping == "fixed":
         kw["dt_years"] = dt_years
     return simulate_swarm(SwarmParams(**kw), seed=seed).t100_years  # type: ignore[arg-type]
 
 
-def _dwell_fraction(
-    policy: str, settle_years: float, *, n_stars: int, seed: int
-) -> float | None:
-    """One dwell as a fraction of the whole fill, event mode (the analytic separation)."""
+def _dwell_fraction(policy: str, settle_years: float, *, n_stars: int, seed: int) -> float | None:
+    """f = tau / T100: one copy against the whole fill, event mode; NOT the fill's manufacturing cost (see _cumulative_tax)."""
     t100 = _t100(policy, settle_years, n_stars=n_stars, seed=seed)
     return (settle_years / t100) if (t100 and t100 > 0) else None
 
 
-def _break_even_multiplier(
-    policy: str, nominal_settle: float, *, n_stars: int, seed: int, bar: float = NEGLIGIBLE_BAR
-) -> dict:
-    """The copy-time multiplier at which the dwell fraction first reaches ``bar``."""
+def _cumulative_tax(
+    policy: str, settle_years: float, *, n_stars: int, seed: int, zero_t100: float | None
+) -> float | None:
+    """The physical manufacturing cost: fractional slowdown of the whole fill against the zero-dwell fill ``zero_t100``."""
+    if zero_t100 in (None, 0.0):
+        return None
+    withd = _t100(policy, settle_years, n_stars=n_stars, seed=seed)
+    return ((withd - zero_t100) / zero_t100) if withd is not None else None
+
+
+def _break_even(measure: Callable[[float], float | None], key: str, bar: float) -> dict:
+    """The copy-time multiplier at which ``measure(multiplier)`` first reaches ``bar``; its value there is stored under ``key``."""
+
     def frac(mult: float) -> float:
-        f = _dwell_fraction(policy, nominal_settle * mult, n_stars=n_stars, seed=seed)
         # If the fill never completes (dwell so large the front stalls under max_years), the dwell is by then a large share of exploration - treat as above the bar.
+        f = measure(mult)
         return f if f is not None else 1.0
 
     lo, hi = 1.0, 1.0
@@ -67,7 +74,7 @@ def _break_even_multiplier(
     while frac(hi) < bar and hi < 1e6:
         lo, hi = hi, hi * 10.0
     if frac(hi) < bar:
-        return {"reached": False, "multiplier": None, "copy_time_days": None, "fraction_at": frac(hi)}
+        return {"reached": False, "multiplier": None, "copy_time_days": None, key: frac(hi)}
     # Bisect in log space for the crossing.
     for _ in range(20):
         mid = (lo * hi) ** 0.5
@@ -76,12 +83,38 @@ def _break_even_multiplier(
         else:
             hi = mid
     mult = (lo * hi) ** 0.5
-    return {
-        "reached": True,
-        "multiplier": mult,
-        "copy_time_days": None,  # filled by caller (needs nominal copy days)
-        "fraction_at": frac(mult),
-    }
+    # copy_time_days is filled by the caller (needs nominal copy days)
+    return {"reached": True, "multiplier": mult, "copy_time_days": None, key: frac(mult)}
+
+
+def _break_even_multiplier(
+    policy: str, nominal_settle: float, *, n_stars: int, seed: int, bar: float = NEGLIGIBLE_BAR
+) -> dict:
+    """Break-even on the per-copy ratio f."""
+    return _break_even(
+        lambda m: _dwell_fraction(policy, nominal_settle * m, n_stars=n_stars, seed=seed),
+        "fraction_at",
+        bar,
+    )
+
+
+def _break_even_cumulative(
+    policy: str,
+    nominal_settle: float,
+    *,
+    n_stars: int,
+    seed: int,
+    zero_t100: float | None,
+    bar: float = NEGLIGIBLE_BAR,
+) -> dict:
+    """Break-even on the cumulative tax: the honest margin, well below the f-based one."""
+    return _break_even(
+        lambda m: _cumulative_tax(
+            policy, nominal_settle * m, n_stars=n_stars, seed=seed, zero_t100=zero_t100
+        ),
+        "tax_at",
+        bar,
+    )
 
 
 # C1 (decisive): the robustness margin.
@@ -93,26 +126,39 @@ def m_copy_time_robustness(sc: SpineScenario, *, n_stars: int | None = None) -> 
     n_stars = sc.n_stars if n_stars is None else n_stars
     seed = sc.seed
 
+    # The zero-dwell fill, computed once: the baseline of every cumulative tax below.
+    zero_t100 = _t100(policy, 0.0, n_stars=n_stars, seed=seed)
+
     multipliers = [0.1, 1.0, 10.0, 100.0, 1_000.0, 10_000.0, 100_000.0]
     sweep = []
     for m in multipliers:
         settle = nominal * m
-        f = _dwell_fraction(policy, settle, n_stars=n_stars, seed=seed)
+        t100 = _t100(policy, settle, n_stars=n_stars, seed=seed)
+        f = (settle / t100) if (t100 and t100 > 0) else None
+        tax = ((t100 - zero_t100) / zero_t100) if (t100 is not None and zero_t100) else None
         sweep.append(
             {
                 "multiplier": m,
                 "settle_years": settle,
                 "copy_time_days": settle * DAYS_PER_JULIAN_YEAR,
-                "dwell_fraction": f,
-                "negligible": (f is not None and f < NEGLIGIBLE_BAR),
+                "t100_years": t100,
+                "dwell_fraction": f,  # per-copy ratio f = tau / T100
+                "cumulative_tax": tax,  # physical cost: (T100_with - T100_zero) / T100_zero
+                "negligible": (tax is not None and tax < NEGLIGIBLE_BAR),
             }
         )
 
-    be = _break_even_multiplier(policy, nominal, n_stars=n_stars, seed=seed)
-    if be["reached"]:
-        be["copy_time_days"] = nominal_copy_days * be["multiplier"]
+    # f crosses 1% far later than the physical cost does; it is kept for comparison, the headline margin is on the cumulative tax.
+    be_f = _break_even_multiplier(policy, nominal, n_stars=n_stars, seed=seed)
+    if be_f["reached"]:
+        be_f["copy_time_days"] = nominal_copy_days * be_f["multiplier"]
+    be_cum = _break_even_cumulative(
+        policy, nominal, n_stars=n_stars, seed=seed, zero_t100=zero_t100
+    )
+    if be_cum["reached"]:
+        be_cum["copy_time_days"] = nominal_copy_days * be_cum["multiplier"]
 
-    # C2 folded in: the binding build-rate regime and the [ESTIMATE] array-efficiency sensitivity (copy time scales as 1/efficiency, so 20-40% vs 30% is x0.75..x1.5; see REFERENCES.md).
+    # C2: at 1 AU the copy time is machinery-limited (about 20 kg/day, ~190x below what the array could power; power binds past ~13.7 AU), so the [ESTIMATE] array efficiency does not move it.
     return {
         "measurement": "copy_time_robustness",
         "config": {
@@ -125,10 +171,15 @@ def m_copy_time_robustness(sc: SpineScenario, *, n_stars: int | None = None) -> 
         "nominal": {
             "settle_years": nominal,
             "copy_time_days": nominal_copy_days,
+            "t100_years": zero_t100,
             "dwell_fraction": _dwell_fraction(policy, nominal, n_stars=n_stars, seed=seed),
+            "cumulative_tax": _cumulative_tax(
+                policy, nominal, n_stars=n_stars, seed=seed, zero_t100=zero_t100
+            ),
         },
         "sweep": sweep,
-        "break_even": be,
+        "break_even": be_cum,  # the headline margin: on the cumulative (physical) tax
+        "break_even_dwell_fraction": be_f,  # kept for comparison: on the per-copy ratio f
     }
 
 
@@ -148,7 +199,9 @@ def _quartiles(xs: list[float]) -> dict:
     return {"median": median(ys), "q25": q(0.25), "q75": q(0.75), "min": ys[0], "max": ys[-1]}
 
 
-def m_dwell_tax(sc: SpineScenario, *, n_stars: int | None = None, n_seeds: int = len(SEEDS)) -> dict:
+def m_dwell_tax(
+    sc: SpineScenario, *, n_stars: int | None = None, n_seeds: int = len(SEEDS)
+) -> dict:
     """The manufacturing dwell's galactic cost, measured A/B over a seed ensemble (C6)."""
     nominal = derive_settle_time_years(sc)
     n_stars = sc.tax_n_stars if n_stars is None else n_stars
@@ -220,24 +273,33 @@ def m_policy_sweep(sc: SpineScenario, *, n_stars: int | None = None) -> dict:
     """Dwell fraction and break-even copy time for every policy (SCRUTINY.md C7)."""
     nominal = derive_settle_time_years(sc)
     nominal_copy_days = nominal * DAYS_PER_JULIAN_YEAR
-    # Cross-policy comparison and crossover run on the smaller (tax) field, so all three policies - including the ~50 break-even fills powered needs - are cheap and on one footing.
+    # All three policies run on the smaller (tax) field so the break-even fills stay cheap; the tax grows only mildly with field size (see dwell_tax finite_size), so the crossover order holds.
     n_stars = sc.tax_n_stars if n_stars is None else n_stars
     seed = sc.seed
 
     policies = ["powered", "slingshot_nearest", "slingshot_maxboost"]
     rows = []
     for policy in policies:
+        zero_t100 = _t100(policy, 0.0, n_stars=n_stars, seed=seed)
         t100 = _t100(policy, nominal, n_stars=n_stars, seed=seed)
         frac = (nominal / t100) if (t100 and t100 > 0) else None
-        be = _break_even_multiplier(policy, nominal, n_stars=n_stars, seed=seed)
+        tax = ((t100 - zero_t100) / zero_t100) if (t100 is not None and zero_t100) else None
+        be = _break_even_cumulative(
+            policy, nominal, n_stars=n_stars, seed=seed, zero_t100=zero_t100
+        )
         if be["reached"]:
             be["copy_time_days"] = nominal_copy_days * be["multiplier"]
+        be_f = _break_even_multiplier(policy, nominal, n_stars=n_stars, seed=seed)
+        if be_f["reached"]:
+            be_f["copy_time_days"] = nominal_copy_days * be_f["multiplier"]
         rows.append(
             {
                 "policy": policy,
                 "t100_years": t100,
-                "dwell_fraction": frac,
-                "break_even": be,
+                "dwell_fraction": frac,  # per-copy ratio f = tau / T100
+                "cumulative_tax": tax,  # physical cost at nominal (A/B on this field)
+                "break_even": be,  # copy-time multiplier where the cumulative tax hits 1%
+                "break_even_dwell_fraction": be_f,  # comparison: where f hits 1%
             }
         )
 

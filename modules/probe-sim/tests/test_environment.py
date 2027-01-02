@@ -1,9 +1,6 @@
 """Solar-environment physics: assert real numbers and edges, not just execution."""
 
-import math
-
 import pytest
-
 from probe_sim.environment import (
     AU_DISTANCE,
     SOLAR_CONSTANT_1AU_W_M2,
@@ -29,7 +26,7 @@ def test_jupiter_is_about_50_w_m2():
 def test_irradiance_decreases_monotonically_with_distance():
     distances = [1.0, 1.524, 2.0, 5.203, 9.5]
     vals = [solar_irradiance_w_m2(d) for d in distances]
-    assert all(a > b for a, b in zip(vals, vals[1:]))
+    assert all(a > b for a, b in zip(vals, vals[1:], strict=False))
 
 
 def test_nonpositive_distance_raises():

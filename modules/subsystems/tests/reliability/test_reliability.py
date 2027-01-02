@@ -1,9 +1,6 @@
 """reliability validation: seeded-fold determinism, the hazard=0 guard, Aurora, decay."""
 
 import pytest
-
-from subsystems.shielding.radenv import GCR_DEEP_SPACE_DOSE_MSV_PER_DAY
-
 from subsystems.reliability.aurora import aurora_equilibrium, aurora_integrate
 from subsystems.reliability.degradation import (
     ARRAY_DEGRADATION_PER_YR,
@@ -18,9 +15,10 @@ from subsystems.reliability.mortality import (
     step,
 )
 from subsystems.reliability.rng import next_uniform, seed_state
-
+from subsystems.shielding.radenv import GCR_DEEP_SPACE_DOSE_MSV_PER_DAY
 
 # --- RNG discipline (the sneakiest bug the project warns about) ---
+
 
 def test_rng_is_deterministic_and_in_range():
     s = seed_state(12345)
@@ -51,6 +49,7 @@ def test_mortality_fold_reproduces_bit_for_bit():
 
 # --- THE mandatory guard: hazard=0 is a bit-exact regression vs the failure-free model ---
 
+
 def test_hazard_zero_leaves_population_untouched():
     for seed in (0, 1, 42, 99999):
         s = simulate(5000, days=365, hazard_per_day=0.0, seed=seed)
@@ -63,6 +62,7 @@ def test_hazard_zero_leaves_population_untouched():
 
 
 # --- Mortality behaviour ---
+
 
 def test_simulation_is_unbiased_around_expected_survival():
     # Over a large fleet the surviving fraction tracks (1 - hazard)^days.
@@ -89,6 +89,7 @@ def test_satellite_hazard_is_the_documented_proxy():
 
 # --- Aurora steady-state (Carroll-Nellenback 2019, Eq. 32) ---
 
+
 def test_aurora_equilibrium_formula():
     # T_l = 1000 (spread), T_s = 5000 (lifetime) -> X_eq = 1 - 1/5 = 0.8.
     assert aurora_equilibrium(1000.0, 5000.0) == pytest.approx(0.8)
@@ -108,6 +109,7 @@ def test_aurora_ode_converges_to_equilibrium():
 
 
 # --- Deterministic degradation ---
+
 
 def test_array_degradation_is_monotonic_and_starts_at_one():
     assert array_power_fraction(0.0) == 1.0

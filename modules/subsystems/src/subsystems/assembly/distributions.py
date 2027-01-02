@@ -9,10 +9,7 @@ from subsystems.assembly.rate import (
     AASM_SELF_COPY_DAYS,
     HOURS_PER_DAY,
     LPBF_RATE_KG_PER_H,
-    TYPICAL_OEE,
     WAAM_RATE_KG_PER_H,
-    WORLD_CLASS_OEE,
-    WORLD_CLASS_QUALITY,
 )
 
 HOURS_PER_DAY_DIST: Distribution = Fixed(HOURS_PER_DAY)

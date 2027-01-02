@@ -8,9 +8,9 @@ import matplotlib as mpl
 
 mpl.use("Agg")  # deterministic, headless, file-only backend
 import matplotlib.pyplot as plt
+from vn_core.constants import DAYS_PER_JULIAN_YEAR
 
 from closure_sim import compute_closure, electronics_wall, load_factory
-from vn_core.constants import DAYS_PER_JULIAN_YEAR
 
 # --- IEEE single-column geometry + serif fonts (drops into a two-column IEEEtran paper) ---
 COLW = 3.5
@@ -89,8 +89,7 @@ def fig_embodied_energy(factory) -> tuple[Path, list[tuple[str, float]]]:
     }
     # Read specific energy straight from the loaded factory (no hardcoded values).
     pairs = [
-        (label_map.get(s.name, s.name), s.energy_to_produce_kwh_per_kg)
-        for s in factory.subsystems
+        (label_map.get(s.name, s.name), s.energy_to_produce_kwh_per_kg) for s in factory.subsystems
     ]
     pairs.sort(key=lambda p: p[1])  # ascending
 
@@ -109,7 +108,7 @@ def fig_embodied_energy(factory) -> tuple[Path, list[tuple[str, float]]]:
     ax.set_xlabel("embodied energy (kWh/kg, log scale)")
 
     # Value labels at each bar end.
-    for y, v in zip(ys, vals):
+    for y, v in zip(ys, vals, strict=False):
         ax.text(v * 1.25, y, f"{v:g}", va="center", ha="left", fontsize=7)
 
     fig.tight_layout()

@@ -89,10 +89,10 @@ Binding repo-wide (`CLAUDE.md` 5) and enforced here for the module's authored fi
   emoji variation selector (U+FE0F).
 - **Math and astronomy symbols are allowed and are not emoji:** Greek letters, the
   approximately-equal and much-greater signs (≈, ≫), superscripts (²), the sun symbol
-  (☉), arrows. Accented letters in names (for example the author's) are fine too.
+  (the sun sign), arrows. Accented letters in names (for example the author's) are fine too.
 
 *Enforcement:* `npm run check:typography`, which is the repo-wide guard
-`.github/guards/check_typography.py` run over `papers/` with `--en-dash` (the en-dash
+`scripts/check_en_dash.py` run over `papers/` (the en-dash
 rule is papers-only; the rest of the repo bans em-dash and emoji only). It exits
 nonzero on any em-dash, en-dash, or emoji, and skips generated and binary artifacts
 (`refs.bib`, `build/`, `node_modules/`, PDFs, lock files).
@@ -202,10 +202,10 @@ are class-specific (noted inline); the section spine and rigor apply whatever th
 | `npm run gen:index` | R3 (cite match + resolve), R4 (abstract match); writes `papers-index.ts` (R6) |
 | `npm run check:typography` | R5 (no em-dash, en-dash, emoji) |
 | `npm run check` | `gen:index` + `check:typography` together (R3, R4, R5, R6) |
-| CI (`.github/workflows/ci.yml`, `papers` job) | all of the above, plus the index-matches-generator diff (R6) and that **every** paper typesets |
+| CI (`.github/workflows/von-neumann-ci.yml`, `papers` job) | all of the above, plus the index-matches-generator diff (R6) and that **every** paper typesets |
 
-On deploy (`pages.yml`), typesetting is best-effort: a broken paper is skipped with a
-warning and never blocks the site. Correctness is gated on the PR by `ci.yml`, not at
+On deploy (`von-neumann-deploy.yml`), typesetting is best-effort: a broken paper is skipped with a
+warning and never blocks the site. Correctness is gated on the PR by `von-neumann-ci.yml`, not at
 deploy time.
 
 ## Authoring flow (rule-aware)

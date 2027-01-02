@@ -55,8 +55,11 @@ Override any scenario scalar by keyword:
 
 ```python
 from mission import default_mission_scenario, run_mission
-run_mission(default_mission_scenario(distance_au=5.203))   # power-starved at Jupiter
-run_mission(default_mission_scenario(fraction_compute=1.0, fraction_manufacturing=0.0))  # all think, no build
+
+run_mission(default_mission_scenario(distance_au=5.203))  # power-starved at Jupiter
+run_mission(
+    default_mission_scenario(fraction_compute=1.0, fraction_manufacturing=0.0)
+)  # all think, no build
 ```
 
 ## Shape (CLAUDE.md §7)

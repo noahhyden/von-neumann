@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel
 from vn_core.ode import solve
@@ -14,7 +14,7 @@ from .closure import compute_closure
 from .models import Factory, ReplicationParams
 
 
-class Regime(str, Enum):
+class Regime(StrEnum):
     MATERIAL = "material-limited"
     ENERGY = "energy-limited"
     RESUPPLY = "resupply-limited"
@@ -69,11 +69,8 @@ def _binding_rate(
     else:
         resupply_path = resupply_rate / (1.0 - closure)
 
-    # Local-material path.
-    if closure <= 0.0:
-        local_path = math.inf  # no local content needed; resupply alone drives growth
-    else:
-        local_path = local_production / closure
+    # Local-material path; with no local content needed, resupply alone drives growth.
+    local_path = math.inf if closure <= 0.0 else local_production / closure
 
     rate = min(local_path, resupply_path)
 
@@ -129,17 +126,10 @@ def _prepare(factory: Factory, rep: ReplicationParams) -> _Setup:
     alpha = rep.local_build_rate_kg_per_day / rep.seed_mass_kg
 
     # Energy per kg of *locally produced* material (vitamins arrive pre-made).
-    if local_mass > 0:
-        e_local = report.local_build_energy_kwh / local_mass
-    else:
-        e_local = math.inf
-    energy_cap = (
-        rep.available_power_kwh_per_day / e_local if e_local > 0 else math.inf
-    )
+    e_local = report.local_build_energy_kwh / local_mass if local_mass > 0 else math.inf
+    energy_cap = rep.available_power_kwh_per_day / e_local if e_local > 0 else math.inf
 
-    resupply_ceiling = (
-        math.inf if C >= 1.0 else rep.resupply_rate_kg_per_day / (1.0 - C)
-    )
+    resupply_ceiling = math.inf if C >= 1.0 else rep.resupply_rate_kg_per_day / (1.0 - C)
     analytic_doubling = math.log(2) * C / alpha if (C > 0 and alpha > 0) else None
 
     return _Setup(
@@ -167,7 +157,7 @@ def _make_rhs(s: _Setup) -> Callable[[float, list[float]], list[float]]:
 
 
 def _verify_trace_invariants(
-    steps: list["SimStep"], *, alpha: float, energy_cap: float, seed_mass_kg: float
+    steps: list[SimStep], *, alpha: float, energy_cap: float, seed_mass_kg: float
 ) -> None:
     """Assert the documented trace invariants on a completed run."""
     for i, s in enumerate(steps):
@@ -195,15 +185,11 @@ def _verify_trace_invariants(
         )
 
 
-def simulate(
-    factory: Factory, params: ReplicationParams | None = None
-) -> SimResult:
+def simulate(factory: Factory, params: ReplicationParams | None = None) -> SimResult:
     """Run the replication sim. ``params`` overrides ``factory.replication``."""
     rep = params or factory.replication
     if rep is None:
-        raise ValueError(
-            f"factory {factory.name!r} has no replication params; pass `params=`"
-        )
+        raise ValueError(f"factory {factory.name!r} has no replication params; pass `params=`")
 
     s = _prepare(factory, rep)
     C = s.closure
@@ -256,15 +242,11 @@ def simulate(
 
         if time_to_target is None and output >= target:
             time_to_target = (
-                0.0
-                if i == 0
-                else _interpolate_crossing(prev_day, prev_output, day, output, target)
+                0.0 if i == 0 else _interpolate_crossing(prev_day, prev_output, day, output, target)
             )
         if empirical_doubling is None and F >= 2 * F0:
             empirical_doubling = (
-                0.0
-                if i == 0
-                else _interpolate_crossing(prev_day, prev_mass, day, F, 2 * F0)
+                0.0 if i == 0 else _interpolate_crossing(prev_day, prev_mass, day, F, 2 * F0)
             )
 
         prev_day, prev_output, prev_mass = day, output, F
@@ -291,15 +273,11 @@ def simulate(
     )
 
 
-def reaches_target(
-    factory: Factory, params: ReplicationParams | None = None
-) -> bool:
+def reaches_target(factory: Factory, params: ReplicationParams | None = None) -> bool:
     """Does the factory's output ever reach its target?"""
     rep = params or factory.replication
     if rep is None:
-        raise ValueError(
-            f"factory {factory.name!r} has no replication params; pass `params=`"
-        )
+        raise ValueError(f"factory {factory.name!r} has no replication params; pass `params=`")
 
     s = _prepare(factory, rep)
     # Integrate to the same endpoint simulate() uses so the two agree exactly.

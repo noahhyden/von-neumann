@@ -2,8 +2,6 @@
 
 import math
 
-import pytest
-
 from subsystems.power_source.distributions import (
     FISSION_CONVERSION_EFFICIENCY_DIST,
     FISSION_RADIATOR_TEMP_DIST,
@@ -20,7 +18,7 @@ from subsystems.power_source.power_source import (
     MMRTG_SPECIFIC_POWER_W_PER_KG,
     SOLAR_SPECIFIC_POWER_1AU_W_PER_KG,
 )
-from vn_core.uq import Uniform, monte_carlo, sobol_total_order
+from vn_core.uq import monte_carlo, sobol_total_order
 
 
 def test_every_dist_has_a_nontrivial_band():
@@ -55,9 +53,7 @@ def test_point_values_sit_inside_their_bands():
         <= RTG_SPECIFIC_POWER_DIST.high
     )
     assert (
-        RTG_SPECIFIC_POWER_DIST.low
-        <= MMRTG_SPECIFIC_POWER_W_PER_KG
-        <= RTG_SPECIFIC_POWER_DIST.high
+        RTG_SPECIFIC_POWER_DIST.low <= MMRTG_SPECIFIC_POWER_W_PER_KG <= RTG_SPECIFIC_POWER_DIST.high
     )
 
 

@@ -8,10 +8,8 @@ import sys
 
 import numpy as np
 import pytest
-
 from swarm import models
 from swarm.sim import _build_kdtree, _generate_galaxy, _nearest_unsettled_at_python
-
 
 # --- backend probes ---------------------------------------------------------
 
@@ -19,6 +17,7 @@ from swarm.sim import _build_kdtree, _generate_galaxy, _nearest_unsettled_at_pyt
 def _try_import_rust():
     try:
         import swarm_rust  # type: ignore[import-not-found]
+
         return swarm_rust.nearest_unsettled
     except ImportError:
         return None
@@ -73,6 +72,7 @@ def universe():
 
 def _wrap_python(u):
     """Wrap the pure-Python reference to a call signature matching the compiled backends."""
+
     class _S:
         pass
 
@@ -105,13 +105,32 @@ def _query_compiled(kernel, u, px, py, pz, is_instant, exclude=None):
     excl = exclude if exclude is not None else np.zeros(4, dtype=np.int32)
     n_ex = 0 if exclude is None else len(exclude)
     return kernel(
-        px, py, pz, u["year"], is_instant,
-        u["xs"], u["ys"], u["zs"], u["settled_year"],
-        u["kd"]["root"], u["kd"]["axis"], u["kd"]["split"], u["kd"]["lo"], u["kd"]["hi"],
-        u["kd"]["bxmin"], u["kd"]["bxmax"], u["kd"]["bymin"], u["kd"]["bymax"],
-        u["kd"]["bzmin"], u["kd"]["bzmax"], u["kd"]["nuns"], u["kd"]["tsmax"],
-        u["kd"]["bucket_flat"], u["kd"]["bucket_offsets"],
-        excl, n_ex,
+        px,
+        py,
+        pz,
+        u["year"],
+        is_instant,
+        u["xs"],
+        u["ys"],
+        u["zs"],
+        u["settled_year"],
+        u["kd"]["root"],
+        u["kd"]["axis"],
+        u["kd"]["split"],
+        u["kd"]["lo"],
+        u["kd"]["hi"],
+        u["kd"]["bxmin"],
+        u["kd"]["bxmax"],
+        u["kd"]["bymin"],
+        u["kd"]["bymax"],
+        u["kd"]["bzmin"],
+        u["kd"]["bzmax"],
+        u["kd"]["nuns"],
+        u["kd"]["tsmax"],
+        u["kd"]["bucket_flat"],
+        u["kd"]["bucket_offsets"],
+        excl,
+        n_ex,
     )
 
 
@@ -119,8 +138,16 @@ def _query_compiled(kernel, u, px, py, pz, is_instant, exclude=None):
 
 
 BACKENDS_UNDER_TEST = [
-    pytest.param(_RUST, id="rust", marks=pytest.mark.skipif(_RUST is None, reason="swarm_rust not built (issue #33 fast path optional)")),
-    pytest.param(_NJIT, id="numba", marks=pytest.mark.skipif(_NJIT is None, reason="numba not installed")),
+    pytest.param(
+        _RUST,
+        id="rust",
+        marks=pytest.mark.skipif(
+            _RUST is None, reason="swarm_rust not built (issue #33 fast path optional)"
+        ),
+    ),
+    pytest.param(
+        _NJIT, id="numba", marks=pytest.mark.skipif(_NJIT is None, reason="numba not installed")
+    ),
 ]
 
 
@@ -132,7 +159,9 @@ def test_backend_agrees_with_python(universe, kernel, is_instant):
     fake_state = _wrap_python(u)
     coordination = "instant" if is_instant else "lightspeed"
     for i, (px, py, pz) in enumerate(u["queries"]):
-        py_answer = _nearest_unsettled_at_python(fake_state, px, py, pz, u["year"], coordination, exclude=set())
+        py_answer = _nearest_unsettled_at_python(
+            fake_state, px, py, pz, u["year"], coordination, exclude=set()
+        )
         py_answer = -1 if py_answer is None else py_answer
         got = int(_query_compiled(kernel, u, px, py, pz, is_instant))
         assert got == py_answer, (
@@ -164,17 +193,25 @@ def _run_drift_guard_with_env(env_extra: dict[str, str]) -> subprocess.Completed
 def test_drift_guard_green_on_rust_backend():
     if _RUST is None:
         pytest.skip("swarm_rust not built (issue #33 fast path optional)")
-    r = _run_drift_guard_with_env({"SWARM_NO_NJIT": "1"})  # force Rust path only (or Python fallback if Rust missing)
-    assert r.returncode == 0, f"drift-guard failed on Rust backend\nstdout:\n{r.stdout}\nstderr:\n{r.stderr}"
+    r = _run_drift_guard_with_env(
+        {"SWARM_NO_NJIT": "1"}
+    )  # force Rust path only (or Python fallback if Rust missing)
+    assert r.returncode == 0, (
+        f"drift-guard failed on Rust backend\nstdout:\n{r.stdout}\nstderr:\n{r.stderr}"
+    )
 
 
 def test_drift_guard_green_on_numba_backend():
     if _NJIT is None:
         pytest.skip("numba not installed")
     r = _run_drift_guard_with_env({"SWARM_NO_RUST": "1"})
-    assert r.returncode == 0, f"drift-guard failed on numba backend\nstdout:\n{r.stdout}\nstderr:\n{r.stderr}"
+    assert r.returncode == 0, (
+        f"drift-guard failed on numba backend\nstdout:\n{r.stdout}\nstderr:\n{r.stderr}"
+    )
 
 
 def test_drift_guard_green_on_pure_python_backend():
     r = _run_drift_guard_with_env({"SWARM_NO_RUST": "1", "SWARM_NO_NJIT": "1"})
-    assert r.returncode == 0, f"drift-guard failed on pure-Python backend\nstdout:\n{r.stdout}\nstderr:\n{r.stderr}"
+    assert r.returncode == 0, (
+        f"drift-guard failed on pure-Python backend\nstdout:\n{r.stdout}\nstderr:\n{r.stderr}"
+    )

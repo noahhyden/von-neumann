@@ -2,8 +2,6 @@
 
 import math
 
-import pytest
-
 from subsystems.propellant.distributions import (
     ISP_LOX_LH2_DIST,
     ISP_XENON_HALL_EP_DIST,
@@ -15,11 +13,13 @@ from subsystems.propellant.propellant import (
     KORNUTA_FULL_CHAIN_KWH_PER_KG,
     XENON_WORLD_SUPPLY_T_PER_YR,
 )
-from vn_core.uq import monte_carlo, sobol_total_order
+from vn_core.uq import monte_carlo
 
 
 def test_kornuta_band_contains_point_value():
-    assert KORNUTA_FULL_CHAIN_DIST.low < KORNUTA_FULL_CHAIN_KWH_PER_KG < KORNUTA_FULL_CHAIN_DIST.high
+    assert (
+        KORNUTA_FULL_CHAIN_DIST.low < KORNUTA_FULL_CHAIN_KWH_PER_KG < KORNUTA_FULL_CHAIN_DIST.high
+    )
 
 
 def test_xenon_supply_matches_source_tuple():

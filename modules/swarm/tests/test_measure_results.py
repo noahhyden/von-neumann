@@ -6,10 +6,9 @@ import json
 from pathlib import Path
 
 import pytest
-
+from experiments.measure import SEEDS, record
 from swarm import SwarmParams, simulate_swarm
 from swarm.sim import _USE_RUST
-from experiments.measure import SEEDS, record
 
 RESULTS = Path(__file__).resolve().parents[1] / "experiments" / "results"
 
@@ -44,7 +43,10 @@ def test_validation_json_matches_fold() -> None:
     d = _load("validation")
     cfg = d["config"]
     for pol, want in d["policies"].items():
-        r = simulate_swarm(SwarmParams(n_stars=cfg["n_stars"], policy=pol, stepping=cfg["stepping"]), seed=cfg["seed"])
+        r = simulate_swarm(
+            SwarmParams(n_stars=cfg["n_stars"], policy=pol, stepping=cfg["stepping"]),
+            seed=cfg["seed"],
+        )
         assert r.t100_years == pytest.approx(want["t100"], rel=1e-9)
         assert r.max_probe_speed_km_s == pytest.approx(want["max_speed_km_s"], rel=1e-9)
 
@@ -56,8 +58,13 @@ def test_lambda_sweep_json_matches_fold() -> None:
     block = d["data"][str(lam)]
     for i in range(2):  # re-run the first two seeds only
         seed = SEEDS[i]
-        common = dict(n_stars=cfg["n_stars"], policy=cfg["policy"], probe_speed_c=lam,
-                      speed_cap_c=max(0.05, 2 * lam), stepping=cfg["stepping"])
+        common = {
+            "n_stars": cfg["n_stars"],
+            "policy": cfg["policy"],
+            "probe_speed_c": lam,
+            "speed_cap_c": max(0.05, 2 * lam),
+            "stepping": cfg["stepping"],
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
         _assert_record_matches(base, block["per_seed"][i]["base"], f"lambda_sweep base seed{i}")
@@ -72,8 +79,13 @@ def test_clumpiness_json_matches_fold() -> None:
     block = d["data"]["uniform"]["per_lambda"][str(lam)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=cfg["n_stars"], policy="powered", probe_speed_c=lam,
-                      speed_cap_c=max(0.05, 2 * lam), stepping="event")
+        common = {
+            "n_stars": cfg["n_stars"],
+            "policy": "powered",
+            "probe_speed_c": lam,
+            "speed_cap_c": max(0.05, 2 * lam),
+            "stepping": "event",
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
         _assert_record_matches(base, block["per_seed"][i]["base"], f"clumpiness base seed{i}")
@@ -88,8 +100,19 @@ def test_floor_bracket_json_matches_fold() -> None:
     cap = max(0.05, 2 * lam)
     for mode in ("instant", "lightspeed", "inflight"):
         seed = SEEDS[0]
-        r = record(simulate_swarm(SwarmParams(n_stars=cfg["n_stars"], policy="powered", probe_speed_c=lam,
-                                              speed_cap_c=cap, stepping=cfg["stepping"], coordination=mode), seed=seed))
+        r = record(
+            simulate_swarm(
+                SwarmParams(
+                    n_stars=cfg["n_stars"],
+                    policy="powered",
+                    probe_speed_c=lam,
+                    speed_cap_c=cap,
+                    stepping=cfg["stepping"],
+                    coordination=mode,
+                ),
+                seed=seed,
+            )
+        )
         _assert_record_matches(r, block["per_seed"][mode][0], f"floor_bracket {mode} seed0")
 
 
@@ -100,7 +123,13 @@ def test_finite_size_json_matches_fold() -> None:
     block = d["data"][str(n)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=n, policy="powered", probe_speed_c=0.2, speed_cap_c=0.4, stepping="event")
+        common = {
+            "n_stars": n,
+            "policy": "powered",
+            "probe_speed_c": 0.2,
+            "speed_cap_c": 0.4,
+            "stepping": "event",
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
         _assert_record_matches(base, block["per_seed"][i]["base"], f"finite_size base seed{i}")
@@ -114,12 +143,22 @@ def test_finite_size_periodic_json_matches_fold() -> None:
     block = d["data"][str(n)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=n, policy="powered", probe_speed_c=0.2, speed_cap_c=0.4,
-                      stepping="event", periodic=True)
+        common = {
+            "n_stars": n,
+            "policy": "powered",
+            "probe_speed_c": 0.2,
+            "speed_cap_c": 0.4,
+            "stepping": "event",
+            "periodic": True,
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
-        _assert_record_matches(base, block["per_seed"][i]["base"], f"finite_size_periodic base seed{i}")
-        _assert_record_matches(treat, block["per_seed"][i]["treat"], f"finite_size_periodic treat seed{i}")
+        _assert_record_matches(
+            base, block["per_seed"][i]["base"], f"finite_size_periodic base seed{i}"
+        )
+        _assert_record_matches(
+            treat, block["per_seed"][i]["treat"], f"finite_size_periodic treat seed{i}"
+        )
 
 
 # --- P2 companion drift guards (issue #38 p2 substrate; see SPEC_P2_LADDER.md) --------------
@@ -141,12 +180,27 @@ def test_lambda_sweep_p2_matches_fold() -> None:
     block = p2["data"][str(lam)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=cfg["n_stars"], policy=cfg["policy"], probe_speed_c=lam,
-                      speed_cap_c=max(0.05, 2 * lam), stepping=cfg["stepping"])
-        base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed, record_steps=False))
-        treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed, record_steps=False))
+        common = {
+            "n_stars": cfg["n_stars"],
+            "policy": cfg["policy"],
+            "probe_speed_c": lam,
+            "speed_cap_c": max(0.05, 2 * lam),
+            "stepping": cfg["stepping"],
+        }
+        base = record(
+            simulate_swarm(
+                SwarmParams(**common, coordination="instant"), seed=seed, record_steps=False
+            )
+        )
+        treat = record(
+            simulate_swarm(
+                SwarmParams(**common, coordination="lightspeed"), seed=seed, record_steps=False
+            )
+        )
         _assert_record_matches(base, block["per_seed"][i]["base"], f"lambda_sweep p2 base seed{i}")
-        _assert_record_matches(treat, block["per_seed"][i]["treat"], f"lambda_sweep p2 treat seed{i}")
+        _assert_record_matches(
+            treat, block["per_seed"][i]["treat"], f"lambda_sweep p2 treat seed{i}"
+        )
 
 
 def test_finite_size_p2_matches_fold() -> None:
@@ -155,11 +209,19 @@ def test_finite_size_p2_matches_fold() -> None:
     block = p2["data"][str(n)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=n, policy="powered", probe_speed_c=0.2, speed_cap_c=0.4, stepping="event")
+        common = {
+            "n_stars": n,
+            "policy": "powered",
+            "probe_speed_c": 0.2,
+            "speed_cap_c": 0.4,
+            "stepping": "event",
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
         _assert_record_matches(base, block["per_seed"][i]["base"], f"finite_size p2 base seed{i}")
-        _assert_record_matches(treat, block["per_seed"][i]["treat"], f"finite_size p2 treat seed{i}")
+        _assert_record_matches(
+            treat, block["per_seed"][i]["treat"], f"finite_size p2 treat seed{i}"
+        )
 
 
 def test_finite_size_periodic_p2_matches_fold() -> None:
@@ -168,14 +230,22 @@ def test_finite_size_periodic_p2_matches_fold() -> None:
     block = p2["data"][str(n)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=n, policy="powered", probe_speed_c=0.2, speed_cap_c=0.4,
-                      stepping="event", periodic=True)
+        common = {
+            "n_stars": n,
+            "policy": "powered",
+            "probe_speed_c": 0.2,
+            "speed_cap_c": 0.4,
+            "stepping": "event",
+            "periodic": True,
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
-        _assert_record_matches(base, block["per_seed"][i]["base"],
-                               f"finite_size_periodic p2 base seed{i}")
-        _assert_record_matches(treat, block["per_seed"][i]["treat"],
-                               f"finite_size_periodic p2 treat seed{i}")
+        _assert_record_matches(
+            base, block["per_seed"][i]["base"], f"finite_size_periodic p2 base seed{i}"
+        )
+        _assert_record_matches(
+            treat, block["per_seed"][i]["treat"], f"finite_size_periodic p2 treat seed{i}"
+        )
 
 
 def test_floor_bracket_p2_matches_fold() -> None:
@@ -187,9 +257,20 @@ def test_floor_bracket_p2_matches_fold() -> None:
     cap = max(0.05, 2 * lam)
     for mode in ("instant", "lightspeed", "inflight"):
         seed = SEEDS[0]
-        r = record(simulate_swarm(SwarmParams(n_stars=cfg["n_stars"], policy="powered", probe_speed_c=lam,
-                                              speed_cap_c=cap, stepping=cfg["stepping"], coordination=mode),
-                                   seed=seed, record_steps=False))
+        r = record(
+            simulate_swarm(
+                SwarmParams(
+                    n_stars=cfg["n_stars"],
+                    policy="powered",
+                    probe_speed_c=lam,
+                    speed_cap_c=cap,
+                    stepping=cfg["stepping"],
+                    coordination=mode,
+                ),
+                seed=seed,
+                record_steps=False,
+            )
+        )
         _assert_record_matches(r, block["per_seed"][mode][0], f"floor_bracket p2 {mode} seed0")
 
 
@@ -200,8 +281,13 @@ def test_clumpiness_p2_matches_fold() -> None:
     block = p2["data"]["uniform"]["per_lambda"][str(lam)]
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=cfg["n_stars"], policy="powered", probe_speed_c=lam,
-                      speed_cap_c=max(0.05, 2 * lam), stepping="event")
+        common = {
+            "n_stars": cfg["n_stars"],
+            "policy": "powered",
+            "probe_speed_c": lam,
+            "speed_cap_c": max(0.05, 2 * lam),
+            "stepping": "event",
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
         _assert_record_matches(base, block["per_seed"][i]["base"], f"clumpiness p2 base seed{i}")
@@ -212,8 +298,10 @@ def test_validation_p2_matches_fold() -> None:
     p2 = _load_p2("validation")
     cfg = p2["config"]
     for pol, want in p2["policies"].items():
-        r = simulate_swarm(SwarmParams(n_stars=cfg["n_stars"], policy=pol, stepping=cfg["stepping"]),
-                           seed=cfg["seed"])
+        r = simulate_swarm(
+            SwarmParams(n_stars=cfg["n_stars"], policy=pol, stepping=cfg["stepping"]),
+            seed=cfg["seed"],
+        )
         assert r.t100_years == pytest.approx(want["t100"], rel=1e-9), f"validation p2 {pol} t100"
         assert r.max_probe_speed_km_s == pytest.approx(want["max_speed_km_s"], rel=1e-9), (
             f"validation p2 {pol} max_speed"
@@ -229,8 +317,14 @@ def test_finite_size_converged_json_matches_fold() -> None:
     assert 4 not in [x[0] for x in d["config"]["n_and_seeds"]], "N=4 is degenerate and excluded"
     for i in range(2):
         seed = SEEDS[i]
-        common = dict(n_stars=n, policy="powered", probe_speed_c=0.2, speed_cap_c=0.4,
-                      stepping="event", max_retargets=128)
+        common = {
+            "n_stars": n,
+            "policy": "powered",
+            "probe_speed_c": 0.2,
+            "speed_cap_c": 0.4,
+            "stepping": "event",
+            "max_retargets": 128,
+        }
         base = record(simulate_swarm(SwarmParams(**common, coordination="instant"), seed=seed))
         treat = record(simulate_swarm(SwarmParams(**common, coordination="lightspeed"), seed=seed))
         _assert_record_matches(base, block["per_seed"][i]["base"], f"fs_converged base seed{i}")
@@ -239,10 +333,18 @@ def test_finite_size_converged_json_matches_fold() -> None:
 
 def test_every_converged_artifact_records_its_cap() -> None:
     # The whole point of the *_converged siblings is the cap; an artifact that does not record it is unusable.
-    names = ["lambda_sweep_converged", "branching_converged", "concurrency_converged",
-             "floor_bracket_converged", "clumpiness_converged", "dt_artifact_converged",
-             "finite_size_converged"]
+    names = [
+        "lambda_sweep_converged",
+        "branching_converged",
+        "concurrency_converged",
+        "floor_bracket_converged",
+        "clumpiness_converged",
+        "dt_artifact_converged",
+        "finite_size_converged",
+    ]
     for name in names:
         cfg = _load(name)["config"]
-        assert cfg.get("max_retargets") == 128, f"{name}: cap not recorded as 128, got {cfg.get('max_retargets')}"
+        assert cfg.get("max_retargets") == 128, (
+            f"{name}: cap not recorded as 128, got {cfg.get('max_retargets')}"
+        )
         assert "speed_cap_c" in cfg, f"{name}: speed_cap_c missing from config"

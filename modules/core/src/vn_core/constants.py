@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 # SI second is exact (caesium-133 hyperfine); a fixed 86400 s day with no leap seconds, which is what every duration in this repo means [s] https://www.bipm.org/en/publications/si-brochure
 SECONDS_PER_DAY: float = 86400.0
 
@@ -20,4 +19,11 @@ BOLTZMANN_J_PER_K: float = 1.380649e-23
 
 SECONDS_PER_JULIAN_YEAR: float = DAYS_PER_JULIAN_YEAR * SECONDS_PER_DAY
 
-__all__ = ['BOLTZMANN_J_PER_K', 'DAYS_PER_JULIAN_YEAR', 'KM_PER_PARSEC', 'SECONDS_PER_DAY', 'SECONDS_PER_JULIAN_YEAR', 'SPEED_OF_LIGHT_KM_S']
+__all__ = [
+    "BOLTZMANN_J_PER_K",
+    "DAYS_PER_JULIAN_YEAR",
+    "KM_PER_PARSEC",
+    "SECONDS_PER_DAY",
+    "SECONDS_PER_JULIAN_YEAR",
+    "SPEED_OF_LIGHT_KM_S",
+]

@@ -19,7 +19,7 @@ class FleetState:
     day: int
 
     @staticmethod
-    def initial(population: int, seed: int) -> "FleetState":
+    def initial(population: int, seed: int) -> FleetState:
         if population < 0:
             raise ValueError("population must be non-negative")
         return FleetState(rng=seed_state(seed), alive=population, day=0)
@@ -32,7 +32,9 @@ def _verify_step_invariants(before: FleetState, after: FleetState) -> None:
     assert after.day == before.day + 1, "[inv:rl-day-monotone] day_new != day_old + 1"
     # When any draws happened, the RNG state must have advanced; guards against step() forgetting to thread the RNG and returning the same state.
     if before.alive > 0:
-        assert after.rng != before.rng, "[inv:rl-rng-advances] RNG state did not change despite alive>0"
+        assert after.rng != before.rng, (
+            "[inv:rl-rng-advances] RNG state did not change despite alive>0"
+        )
 
 
 def step(state: FleetState, hazard_per_day: float) -> FleetState:
@@ -51,9 +53,7 @@ def step(state: FleetState, hazard_per_day: float) -> FleetState:
     return new_state
 
 
-def simulate(
-    population: int, days: int, hazard_per_day: float, *, seed: int
-) -> FleetState:
+def simulate(population: int, days: int, hazard_per_day: float, *, seed: int) -> FleetState:
     """Fold `step` over `days` days from a seeded initial state. Deterministic in seed."""
     if days < 0:
         raise ValueError("days must be non-negative")

@@ -14,8 +14,7 @@ from vn_core.uq.sobol import sobol_total_order
 def max_reach_au(sample: dict[str, float]) -> float:
     """d = sqrt(S0 * area * eff / required_power_w). All inputs sampled."""
     return math.sqrt(
-        sample["S0"] * sample["area_m2"] * sample["efficiency"]
-        / sample["required_power_w"]
+        sample["S0"] * sample["area_m2"] * sample["efficiency"] / sample["required_power_w"]
     )
 
 
@@ -30,22 +29,28 @@ HEADLINE_INPUTS = {
 def main() -> int:
     print("probe-sim UQ end-to-end validation")
     print("-----------------------------------")
-    print(f"Finding: max heliocentric reach (AU) for a 200 m^2 array at 208 kW demand.")
-    print(f"Inputs:")
-    print(f"  S0          Normal({SOLAR_CONSTANT_1AU_W_M2}, {SOLAR_CONSTANT_1AU_W_M2_STD})  W/m^2 (Kopp & Lean 2011)")
-    print(f"  efficiency  Uniform(0.28, 0.32)         (Landis & Bailey 2002, AIAA-2002-0718)")
-    print(f"  area_m2     Fixed(200.0)                m^2 (scenario knob)")
-    print(f"  P_required  Fixed(208 000)              W (from synthetic factory in tests)")
+    print("Finding: max heliocentric reach (AU) for a 200 m^2 array at 208 kW demand.")
+    print("Inputs:")
+    print(
+        f"  S0          Normal({SOLAR_CONSTANT_1AU_W_M2}, {SOLAR_CONSTANT_1AU_W_M2_STD})  W/m^2 (Kopp & Lean 2011)"
+    )
+    print("  efficiency  Uniform(0.28, 0.32)         (Landis & Bailey 2002, AIAA-2002-0718)")
+    print("  area_m2     Fixed(200.0)                m^2 (scenario knob)")
+    print("  P_required  Fixed(208 000)              W (from synthetic factory in tests)")
     print()
 
     # --- (a) + (d): MC produces an error bar; error bar shrinks when a spread does.
     wide = monte_carlo(HEADLINE_INPUTS, max_reach_au, n=10_000, seed=42)
     narrow_inputs = {**HEADLINE_INPUTS, "efficiency": Fixed(0.30)}
     narrow = monte_carlo(narrow_inputs, max_reach_au, n=10_000, seed=42)
-    print(f"MC (wide  efficiency): d = {wide.mean:.4f} AU, std {wide.std:.4f}, "
-          f"90% CI [{wide.q05:.4f}, {wide.q95:.4f}]")
-    print(f"MC (fixed efficiency): d = {narrow.mean:.4f} AU, std {narrow.std:.4f}, "
-          f"90% CI [{narrow.q05:.4f}, {narrow.q95:.4f}]")
+    print(
+        f"MC (wide  efficiency): d = {wide.mean:.4f} AU, std {wide.std:.4f}, "
+        f"90% CI [{wide.q05:.4f}, {wide.q95:.4f}]"
+    )
+    print(
+        f"MC (fixed efficiency): d = {narrow.mean:.4f} AU, std {narrow.std:.4f}, "
+        f"90% CI [{narrow.q05:.4f}, {narrow.q95:.4f}]"
+    )
     assert narrow.std < wide.std, "Pinning efficiency should shrink the error bar"
     print("  [OK] error bar shrinks when an input's spread shrinks (issue #35 (a))")
 

@@ -8,7 +8,6 @@ from experiments.measure import (
     _apply_slice,
     _merge_finite_size_periodic,
     _tax_block,
-    pct_delta,
 )
 
 
@@ -43,7 +42,6 @@ class TestSeedSlice:
 
     def test_apply_slice_partitions_evenly_when_k_divides(self) -> None:
         seeds = list(range(16))
-        s0 = _apply_slice.__wrapped__(seeds) if hasattr(_apply_slice, "__wrapped__") else None
         # Not decorated - just call with monkey-patched module state.
         from experiments import measure
 
@@ -98,17 +96,21 @@ class TestSeedSlice:
         shards_json = []
         for shard_idx in range(k):
             block = _tax_block(shard_rows_by_idx[shard_idx])
-            shards_json.append({
-                "_shard": {"index": shard_idx, "count": k},
-                "data": {"300": block},
-            })
+            shards_json.append(
+                {
+                    "_shard": {"index": shard_idx, "count": k},
+                    "data": {"300": block},
+                }
+            )
 
         # Fake config as the JSON would look.
         config = {"n_and_seeds": [[300, n_seeds]]}
         merged = _merge_finite_size_periodic(shards_json, config)
 
         # The merged block MUST equal the single-machine block byte-for-byte after JSON round-trip (order-independent per key).
-        assert json.dumps(merged["data"]["300"], sort_keys=True) == json.dumps(full_block, sort_keys=True)
+        assert json.dumps(merged["data"]["300"], sort_keys=True) == json.dumps(
+            full_block, sort_keys=True
+        )
 
     def test_shard_positions_recover_original_seed_order(self) -> None:
         """Position i in the merged list comes from shard (i % K) at row (i // K)."""
@@ -119,13 +121,19 @@ class TestSeedSlice:
         shards_json = []
         for shard_idx in range(k):
             sliced = [s for i, s in enumerate(seeds) if i % k == shard_idx]
-            per_seed = [{"base": {"_seed": s, **_fake_record(seed=s, wasted=1, arrivals=1, t100=1.0)},
-                         "treat": {"_seed": s, **_fake_record(seed=s, wasted=2, arrivals=1, t100=2.0)}}
-                        for s in sliced]
-            shards_json.append({
-                "_shard": {"index": shard_idx, "count": k},
-                "data": {"300": {"per_seed": per_seed}},
-            })
+            per_seed = [
+                {
+                    "base": {"_seed": s, **_fake_record(seed=s, wasted=1, arrivals=1, t100=1.0)},
+                    "treat": {"_seed": s, **_fake_record(seed=s, wasted=2, arrivals=1, t100=2.0)},
+                }
+                for s in sliced
+            ]
+            shards_json.append(
+                {
+                    "_shard": {"index": shard_idx, "count": k},
+                    "data": {"300": {"per_seed": per_seed}},
+                }
+            )
         config = {"n_and_seeds": [[300, n_seeds]]}
         merged = _merge_finite_size_periodic(shards_json, config)
         got_seeds = [e["base"]["_seed"] for e in merged["data"]["300"]["per_seed"]]
@@ -137,10 +145,32 @@ class TestSeedSlice:
 
         # Two shards claiming to be part of a 3-shard split, missing shard 2.
         shards_json = [
-            {"_shard": {"index": 0, "count": 3}, "data": {"300": {"per_seed": [{"base": _fake_record(seed=0, wasted=1, arrivals=1, t100=1.0),
-                                                                                "treat": _fake_record(seed=0, wasted=2, arrivals=1, t100=2.0)}]}}},
-            {"_shard": {"index": 1, "count": 3}, "data": {"300": {"per_seed": [{"base": _fake_record(seed=1, wasted=1, arrivals=1, t100=1.0),
-                                                                                "treat": _fake_record(seed=1, wasted=2, arrivals=1, t100=2.0)}]}}},
+            {
+                "_shard": {"index": 0, "count": 3},
+                "data": {
+                    "300": {
+                        "per_seed": [
+                            {
+                                "base": _fake_record(seed=0, wasted=1, arrivals=1, t100=1.0),
+                                "treat": _fake_record(seed=0, wasted=2, arrivals=1, t100=2.0),
+                            }
+                        ]
+                    }
+                },
+            },
+            {
+                "_shard": {"index": 1, "count": 3},
+                "data": {
+                    "300": {
+                        "per_seed": [
+                            {
+                                "base": _fake_record(seed=1, wasted=1, arrivals=1, t100=1.0),
+                                "treat": _fake_record(seed=1, wasted=2, arrivals=1, t100=2.0),
+                            }
+                        ]
+                    }
+                },
+            },
         ]
         # _merge_finite_size_periodic has no shard-completeness check (that lives in _do_merge), so the merger must raise on a missing shard row.
         config = {"n_and_seeds": [[300, 3]]}  # asks for 3 seeds but only 2 shards

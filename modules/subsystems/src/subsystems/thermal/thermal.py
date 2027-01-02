@@ -137,7 +137,5 @@ def net_flux_with_solar_load_w_m2(
     parasitic = absorptivity * solar_irradiance_w_m2(distance_au)
     net = gross - parasitic
     if net <= 0:
-        raise ValueError(
-            "radiator cannot reject heat here: absorbed sunlight exceeds T^4 emission"
-        )
+        raise ValueError("radiator cannot reject heat here: absorbed sunlight exceeds T^4 emission")
     return net

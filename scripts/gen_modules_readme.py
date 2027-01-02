@@ -8,7 +8,7 @@ import re
 import tomllib
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[1]
 MODULES = REPO / "modules"
 README = MODULES / "README.md"
 BEGIN = "<!-- BEGIN GENERATED:inventory -->"
@@ -30,14 +30,23 @@ def render() -> str:
         proj = tomllib.loads((d / "pyproject.toml").read_text())["project"]
         purpose = " ".join(proj.get("description", "-").split()).replace("|", "\\|")
         rows.append(f"| `{d.name}/` | `{proj['name']}` | {purpose} |")
-    head = [f"`modules/` has **{len(rows)}** modules.", "", "| Module | Package | Purpose |", "|---|---|---|"]
+    head = [
+        f"`modules/` has **{len(rows)}** modules.",
+        "",
+        "| Module | Package | Purpose |",
+        "|---|---|---|",
+    ]
     return "\n".join(head + rows)
 
 
 def _subpackages(module: Path) -> list[Path]:
     """Importable subpackages of a module's single src/<pkg>/, sorted; empty when it has none."""
     src = module / "src"
-    roots = [p for p in src.iterdir() if p.is_dir() and not p.name.endswith(".egg-info")] if src.is_dir() else []
+    roots = (
+        [p for p in src.iterdir() if p.is_dir() and not p.name.endswith(".egg-info")]
+        if src.is_dir()
+        else []
+    )
     if len(roots) != 1:
         return []
     return sorted(p for p in roots[0].iterdir() if p.is_dir() and (p / "__init__.py").is_file())

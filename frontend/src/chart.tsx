@@ -3,12 +3,8 @@ import { createMemo } from "pimas";
 import type { Accessor } from "pimas";
 import type { SimResult } from "./model.js";
 import type { WallModel } from "./reactive-model.js";
-import { token } from "./tokens.ts";
 
-const tint = (name: string, pct: number, fallback: string) => {
-  const c = token(name);
-  return c ? `color-mix(in srgb, ${c} ${pct}%, transparent)` : fallback;
-};
+const tint = (name: string, pct: number) => `color-mix(in srgb, var(--${name}) ${pct}%, transparent)`;
 
 const W = 900, H = 380, PADL = 58, PADR = 116, PADT = 22, PADB = 44;
 
@@ -88,30 +84,30 @@ export function GrowthChart(props: {
     // horizontal grid
     for (const t of g.yTicks) {
       els.push(<line x1={PADL} y1={t.y} x2={W - PADR} y2={t.y} stroke="var(--line)" stroke-width="1" />);
-      els.push(<text x={PADL - 8} y={t.y + 4} text-anchor="end" fill="var(--muted)" style="font:11px var(--mono)">{t.label}</text>);
+      els.push(<text x={PADL - 8} y={t.y + 4} text-anchor="end" fill="var(--muted)" class="axis-text">{t.label}</text>);
     }
     for (const t of g.xTicks) {
-      els.push(<text x={t.x} y={H - PADB + 20} text-anchor="middle" fill="var(--muted)" style="font:11px var(--mono)">{t.label}</text>);
+      els.push(<text x={t.x} y={H - PADB + 20} text-anchor="middle" fill="var(--muted)" class="axis-text">{t.label}</text>);
     }
-    els.push(<text x={PADL} y={PADT - 8} fill="var(--muted)" style="font:11px var(--mono)">OUTPUT kg/day</text>);
-    els.push(<text x={(PADL + W - PADR) / 2} y={H - 8} text-anchor="middle" fill="var(--muted)" style="font:11px var(--mono)">YEARS →</text>);
+    els.push(<text x={PADL} y={PADT - 8} fill="var(--muted)" class="axis-text">OUTPUT kg/day</text>);
+    els.push(<text x={(PADL + W - PADR) / 2} y={H - 8} text-anchor="middle" fill="var(--muted)" class="axis-text">YEARS →</text>);
 
     // target line
     els.push(<line x1={PADL} y1={g.targetY} x2={W - PADR} y2={g.targetY} stroke="var(--muted)" stroke-width="1" stroke-dasharray="5 5" />);
-    els.push(<text x={W - PADR + 6} y={g.targetY + 4} fill="var(--muted)" style="font:11px var(--mono)">goal</text>);
+    els.push(<text x={W - PADR + 6} y={g.targetY + 4} fill="var(--muted)" class="axis-text">goal</text>);
 
     // time-to-target markers
-    if (g.tttPreviewX !== null) els.push(<line x1={g.tttPreviewX} y1={PADT} x2={g.tttPreviewX} y2={H - PADB} stroke={tint("metal", 45, "rgba(199,154,91,0.45)")} stroke-width="1" stroke-dasharray="3 3" />);
-    if (g.tttCommittedX !== null) els.push(<line x1={g.tttCommittedX} y1={PADT} x2={g.tttCommittedX} y2={H - PADB} stroke={tint("chip", 55, "rgba(127,169,181,0.55)")} stroke-width="1" stroke-dasharray="3 3" />);
+    if (g.tttPreviewX !== null) els.push(<line x1={g.tttPreviewX} y1={PADT} x2={g.tttPreviewX} y2={H - PADB} stroke={tint("metal", 45)} stroke-width="1" stroke-dasharray="3 3" />);
+    if (g.tttCommittedX !== null) els.push(<line x1={g.tttCommittedX} y1={PADT} x2={g.tttCommittedX} y2={H - PADB} stroke={tint("chip", 55)} stroke-width="1" stroke-dasharray="3 3" />);
 
-    // preview curve (bronze dashed) under committed
+    // preview curve (laurel, dashed) under committed
     if (g.preview) {
       els.push(<polyline points={g.preview} fill="none" stroke="var(--metal)" stroke-width="2.5" stroke-dasharray="7 5" stroke-linejoin="round" />);
-      if (g.endPreview) els.push(<text x={g.endPreview.x - 6} y={g.endPreview.y - 8} text-anchor="end" fill="var(--metal)" style="font:11px var(--mono)">chips local</text>);
+      if (g.endPreview) els.push(<text x={g.endPreview.x - 6} y={g.endPreview.y - 8} text-anchor="end" fill="var(--metal)" class="axis-text">chips local</text>);
     }
-    // committed curve (teal solid)
+    // committed curve (ocean, solid)
     els.push(<polyline points={g.committed} fill="none" stroke="var(--chip)" stroke-width="2.5" stroke-linejoin="round" />);
-    if (g.endCommitted) els.push(<text x={g.endCommitted.x - 6} y={g.endCommitted.y + 16} text-anchor="end" fill="var(--chip)" style="font:11px var(--mono)">as built</text>);
+    if (g.endCommitted) els.push(<text x={g.endCommitted.x - 6} y={g.endCommitted.y + 34} text-anchor="end" fill="var(--chip)" class="axis-text">as built</text>);
 
     return els;
   };

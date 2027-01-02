@@ -3,7 +3,6 @@
 import math
 
 import pytest
-
 from launch_economics.launch import (
     G0_M_S2,
     exhaust_velocity_m_s,
@@ -11,8 +10,8 @@ from launch_economics.launch import (
     rocket_equation_mass_ratio,
 )
 
-
 # ---------- (2) matches exp(Δv / v_e) ----------
+
 
 @pytest.mark.parametrize("delta_v,isp", [(4400.0, 300.0), (9400.0, 450.0), (3000.0, 350.0)])
 def test_mass_ratio_matches_closed_form(delta_v, isp):
@@ -23,6 +22,7 @@ def test_mass_ratio_matches_closed_form(delta_v, isp):
 
 # ---------- (3) matches 1 - exp(-Δv / v_e) ----------
 
+
 def test_propellant_fraction_matches_closed_form():
     delta_v = 9400.0
     v_e = exhaust_velocity_m_s(450.0)
@@ -32,6 +32,7 @@ def test_propellant_fraction_matches_closed_form():
 
 # ---------- Boundary Δv = 0 ----------
 
+
 def test_zero_delta_v_boundary():
     v_e = exhaust_velocity_m_s(300.0)
     assert rocket_equation_mass_ratio(0.0, v_e) == pytest.approx(1.0, rel=1e-12)
@@ -39,6 +40,7 @@ def test_zero_delta_v_boundary():
 
 
 # ---------- Additivity: sequential burns multiply mass ratios ----------
+
 
 def test_sequential_burns_multiply_mass_ratios():
     """Δv_total = Δv_1 + Δv_2  =>  ratio_total = ratio_1 * ratio_2."""
@@ -51,12 +53,14 @@ def test_sequential_burns_multiply_mass_ratios():
 
 # ---------- v_e = Isp * g0 with SI-defined g0 ----------
 
+
 def test_exhaust_velocity_uses_defined_g0():
     assert G0_M_S2 == 9.80665  # BIPM defined constant, exact
     assert exhaust_velocity_m_s(1.0) == pytest.approx(9.80665, rel=1e-12)
 
 
 # ---------- LEO anchor: 9.4 km/s at Isp 450 gives ~88%; at Isp 300 gives ~96% ----------
+
 
 def test_leo_anchor_bracket():
     """The '93%' popular anchor lives between H2/O2 (450 s) and kerolox (300 s)."""
@@ -65,15 +69,19 @@ def test_leo_anchor_bracket():
     v_kero = exhaust_velocity_m_s(300.0)
     frac_h2o2 = propellant_fraction(leo_delta_v, v_h2o2)
     frac_kero = propellant_fraction(leo_delta_v, v_kero)
-    assert 0.86 < frac_h2o2 < 0.90       # ~88%
-    assert 0.94 < frac_kero < 0.97       # ~96%
+    assert 0.86 < frac_h2o2 < 0.90  # ~88%
+    assert 0.94 < frac_kero < 0.97  # ~96%
     assert frac_h2o2 < 0.93 < frac_kero  # the '93%' lives between
 
 
 # ---------- Higher Isp always shrinks propellant fraction at fixed Δv ----------
 
+
 def test_higher_isp_reduces_propellant_fraction():
     delta_v = 9400.0
-    fracs = [propellant_fraction(delta_v, exhaust_velocity_m_s(isp)) for isp in (200.0, 300.0, 450.0, 900.0)]
-    for a, b in zip(fracs, fracs[1:]):
+    fracs = [
+        propellant_fraction(delta_v, exhaust_velocity_m_s(isp))
+        for isp in (200.0, 300.0, 450.0, 900.0)
+    ]
+    for a, b in zip(fracs, fracs[1:], strict=False):
         assert b < a

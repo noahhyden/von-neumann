@@ -1,8 +1,13 @@
 """probe-sim - a single self-replicating probe."""
 
+from probe_sim.autonomy import (
+    ComputeHeadroom,
+    compute_headroom_at,
+    max_distance_for_compute,
+)
 from probe_sim.environment import (
-    SOLAR_CONSTANT_1AU_W_M2,
     AU_DISTANCE,
+    SOLAR_CONSTANT_1AU_W_M2,
     SolarArray,
     solar_irradiance_w_m2,
 )
@@ -15,11 +20,6 @@ from probe_sim.range import (
     available_power_kw,
     is_viable_at,
     operational_range,
-)
-from probe_sim.autonomy import (
-    ComputeHeadroom,
-    compute_headroom_at,
-    max_distance_for_compute,
 )
 
 __all__ = [

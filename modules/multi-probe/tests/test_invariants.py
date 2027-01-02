@@ -3,23 +3,22 @@
 import copy
 
 import pytest
-
 from multi_probe.fleet import _verify_step_invariants, initial_state, simulate_fleet, step
 from multi_probe.models import FleetParams, FleetState, Probe, ProbeStatus
 
 
 def _params(**overrides) -> FleetParams:
-    base = dict(
-        seed_mass_kg=100.0,
-        closure_ratio=0.9,
-        e_local_kwh_per_kg=1.0,
-        local_build_rate_kg_per_day=1.0,
-        array_area_m2=10.0,
-        array_efficiency=0.3,
-        manufacturing_fraction=0.5,
-        vitamin_pool_kg=1_000_000.0,
-        max_probes=64,
-    )
+    base = {
+        "seed_mass_kg": 100.0,
+        "closure_ratio": 0.9,
+        "e_local_kwh_per_kg": 1.0,
+        "local_build_rate_kg_per_day": 1.0,
+        "array_area_m2": 10.0,
+        "array_efficiency": 0.3,
+        "manufacturing_fraction": 0.5,
+        "vitamin_pool_kg": 1_000_000.0,
+        "max_probes": 64,
+    }
     base.update(overrides)
     return FleetParams(**base)
 
@@ -29,6 +28,7 @@ def _before(params: FleetParams | None = None) -> FleetState:
 
 
 # --- [inv:mp-vitamin-conservation] pool_new + N_new * v_per_child == pool_old ---
+
 
 def test_inv_mp_vitamin_conservation_positive():
     params = _params()
@@ -55,6 +55,7 @@ def test_inv_mp_vitamin_conservation_negative():
 
 # --- [inv:mp-vitamin-nonneg] pool_new >= 0 ---
 
+
 def test_inv_mp_vitamin_nonneg_positive():
     params = _params()
     before = _before(params)
@@ -78,6 +79,7 @@ def test_inv_mp_vitamin_nonneg_negative():
 
 # --- [inv:mp-cap] len(probes_new) <= max_probes ---
 
+
 def test_inv_mp_cap_positive():
     params = _params(max_probes=64)
     before = _before(params)
@@ -88,8 +90,9 @@ def test_inv_mp_cap_positive():
 def test_inv_mp_cap_negative():
     params = _params(max_probes=2)
     before = _before(params)
-    fake_probes = [Probe(id=i, distance_au=1.0, status=ProbeStatus.ACTIVE, arrival_day=0.0)
-                   for i in range(5)]
+    fake_probes = [
+        Probe(id=i, distance_au=1.0, status=ProbeStatus.ACTIVE, arrival_day=0.0) for i in range(5)
+    ]
     bad = FleetState(
         rng=before.rng,
         day=before.day + 1.0,
@@ -102,6 +105,7 @@ def test_inv_mp_cap_negative():
 
 
 # --- [inv:mp-day] day_new == day_old + dt ---
+
 
 def test_inv_mp_day_positive():
     params = _params()
@@ -126,6 +130,7 @@ def test_inv_mp_day_negative():
 
 # --- [inv:mp-next-id-monotone] next_id monotone, delta == N_newborn ---
 
+
 def test_inv_mp_next_id_monotone_positive():
     params = _params()
     before = _before(params)
@@ -148,6 +153,7 @@ def test_inv_mp_next_id_monotone_negative():
 
 
 # --- [inv:mp-status-transitions] no id disappears; ACTIVE stays ACTIVE ---
+
 
 def test_inv_mp_status_transitions_positive():
     params = _params()
@@ -176,8 +182,12 @@ def test_inv_mp_status_transitions_negative_active_to_traveling():
     flipped = copy.deepcopy(before)
     flipped_probes = [
         Probe(
-            id=p.id, distance_au=p.distance_au, status=ProbeStatus.TRAVELING,
-            arrival_day=p.arrival_day, built_kg=p.built_kg, children=p.children,
+            id=p.id,
+            distance_au=p.distance_au,
+            status=ProbeStatus.TRAVELING,
+            arrival_day=p.arrival_day,
+            built_kg=p.built_kg,
+            children=p.children,
         )
         for p in flipped.probes
     ]
@@ -194,6 +204,7 @@ def test_inv_mp_status_transitions_negative_active_to_traveling():
 
 # --- [inv:mp-children-monotone] each probe's children counter monotone ---
 
+
 def test_inv_mp_children_monotone_positive():
     params = _params()
     before = _before(params)
@@ -209,16 +220,32 @@ def test_inv_mp_children_monotone_negative():
     manipulated = FleetState(
         rng=before.rng,
         day=before.day,
-        probes=[Probe(id=seed.id, distance_au=seed.distance_au, status=seed.status,
-                       arrival_day=seed.arrival_day, built_kg=seed.built_kg, children=5)],
+        probes=[
+            Probe(
+                id=seed.id,
+                distance_au=seed.distance_au,
+                status=seed.status,
+                arrival_day=seed.arrival_day,
+                built_kg=seed.built_kg,
+                children=5,
+            )
+        ],
         vitamin_pool_kg=before.vitamin_pool_kg,
         next_id=before.next_id,
     )
     bad = FleetState(
         rng=manipulated.rng,
         day=manipulated.day + 1.0,
-        probes=[Probe(id=seed.id, distance_au=seed.distance_au, status=seed.status,
-                       arrival_day=seed.arrival_day, built_kg=seed.built_kg, children=3)],
+        probes=[
+            Probe(
+                id=seed.id,
+                distance_au=seed.distance_au,
+                status=seed.status,
+                arrival_day=seed.arrival_day,
+                built_kg=seed.built_kg,
+                children=3,
+            )
+        ],
         vitamin_pool_kg=manipulated.vitamin_pool_kg,
         next_id=manipulated.next_id,
     )
@@ -227,6 +254,7 @@ def test_inv_mp_children_monotone_negative():
 
 
 # --- integration: real runs do not trip any invariant ---
+
 
 def test_simulate_fleet_does_not_trip_invariants():
     for closure in (0.5, 0.9, 0.99):

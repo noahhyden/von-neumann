@@ -4,16 +4,14 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-
-from swarm import SwarmParams, models
-from vn_core.rng import seed_state
+from swarm import SwarmParams
 from swarm.sim import (
     HOP_BIN_EDGES,
-    KM_S_TO_PC_YR,
     WALL_BIN_EDGES_NN,
     _build_kdtree,
     _generate_galaxy,
 )
+from vn_core.rng import seed_state
 
 rust = pytest.importorskip("swarm_rust")
 if not hasattr(rust, "run_fill_flat"):
@@ -22,9 +20,9 @@ if not hasattr(rust, "run_fill_flat"):
 
 # --- Matrix -----------------------------------------------------------------
 
-# p2 N: small enough for CI, large enough that all coordination modes hit multiple events.
+# Star counts are small enough for CI, large enough that all coordination modes hit multiple events.
 MATRIX = [
-    # (n_stars, coordination, seed, extra_params)
+    # Each row: star count, coordination mode, seed, extra params.
     (512, "instant", 1, {}),
     (512, "lightspeed", 1, {}),
     (512, "inflight", 1, {}),
@@ -56,14 +54,39 @@ def _call_run_fill(params: SwarmParams, *, seed: int) -> dict:
     hop_edges = np.asarray(HOP_BIN_EDGES, dtype=np.float64)
     wall_edges = np.asarray(WALL_BIN_EDGES_NN, dtype=np.float64)
     return rust.run_fill(
-        xs_np, ys_np, zs_np, origin,
-        kd["root"], kd["axis"], kd["split"], kd["lo"], kd["hi"], kd["parent"],
-        kd["bxmin"], kd["bxmax"], kd["bymin"], kd["bymax"], kd["bzmin"], kd["bzmax"],
-        kd["nuns"], kd["tsmax"], kd["star_leaf"], kd["bucket_flat"], kd["bucket_offsets"],
-        params.coordination == "instant", params.coordination == "inflight", L, params.periodic,
-        params.probe_speed_pc_per_year, params.offspring_per_settlement,
-        params.settle_time_years, params.max_years, params.max_retargets, inv_d_nn,
-        hop_edges, wall_edges,
+        xs_np,
+        ys_np,
+        zs_np,
+        origin,
+        kd["root"],
+        kd["axis"],
+        kd["split"],
+        kd["lo"],
+        kd["hi"],
+        kd["parent"],
+        kd["bxmin"],
+        kd["bxmax"],
+        kd["bymin"],
+        kd["bymax"],
+        kd["bzmin"],
+        kd["bzmax"],
+        kd["nuns"],
+        kd["tsmax"],
+        kd["star_leaf"],
+        kd["bucket_flat"],
+        kd["bucket_offsets"],
+        params.coordination == "instant",
+        params.coordination == "inflight",
+        L,
+        params.periodic,
+        params.probe_speed_pc_per_year,
+        params.offspring_per_settlement,
+        params.settle_time_years,
+        params.max_years,
+        params.max_retargets,
+        inv_d_nn,
+        hop_edges,
+        wall_edges,
     )
 
 
@@ -85,15 +108,37 @@ def _call_run_fill_flat(params: SwarmParams, *, seed: int) -> dict:
     hop_edges = np.asarray(HOP_BIN_EDGES, dtype=np.float64)
     wall_edges = np.asarray(WALL_BIN_EDGES_NN, dtype=np.float64)
     return rust.run_fill_flat(
-        xs_np, ys_np, zs_np, origin,
-        flat["xs_p"], flat["ys_p"], flat["zs_p"], flat["star_perm"], flat["star_perm_inv"],
-        flat["axis"], flat["split"],
-        flat["bxmin"], flat["bxmax"], flat["bymin"], flat["bymax"], flat["bzmin"], flat["bzmax"],
-        flat["nuns"], flat["tsmax"],
-        params.coordination == "instant", params.coordination == "inflight", L, params.periodic,
-        params.probe_speed_pc_per_year, params.offspring_per_settlement,
-        params.settle_time_years, params.max_years, params.max_retargets, inv_d_nn,
-        hop_edges, wall_edges,
+        xs_np,
+        ys_np,
+        zs_np,
+        origin,
+        flat["xs_p"],
+        flat["ys_p"],
+        flat["zs_p"],
+        flat["star_perm"],
+        flat["star_perm_inv"],
+        flat["axis"],
+        flat["split"],
+        flat["bxmin"],
+        flat["bxmax"],
+        flat["bymin"],
+        flat["bymax"],
+        flat["bzmin"],
+        flat["bzmax"],
+        flat["nuns"],
+        flat["tsmax"],
+        params.coordination == "instant",
+        params.coordination == "inflight",
+        L,
+        params.periodic,
+        params.probe_speed_pc_per_year,
+        params.offspring_per_settlement,
+        params.settle_time_years,
+        params.max_years,
+        params.max_retargets,
+        inv_d_nn,
+        hop_edges,
+        wall_edges,
     )
 
 
@@ -101,9 +146,7 @@ def _norm(d: dict) -> dict:
     """Coerce numpy arrays inside a run_fill result to plain Python for equality comparison."""
     out: dict = {}
     for k, v in d.items():
-        if isinstance(v, np.ndarray):
-            out[k] = v.tolist()
-        elif hasattr(v, "tolist"):
+        if isinstance(v, np.ndarray) or hasattr(v, "tolist"):
             out[k] = v.tolist()
         else:
             out[k] = v
@@ -115,7 +158,9 @@ def _norm(d: dict) -> dict:
     MATRIX,
     ids=lambda x: str(x) if not isinstance(x, dict) else "-".join(f"{k}={v}" for k, v in x.items()),
 )
-def test_flat_run_fill_matches_pointer(n_stars: int, coordination: str, seed: int, extra: dict) -> None:
+def test_flat_run_fill_matches_pointer(
+    n_stars: int, coordination: str, seed: int, extra: dict
+) -> None:
     """Flat run_fill returns byte-identical aggregates to the pointer run_fill at matching p2 N."""
     params = SwarmParams(
         n_stars=n_stars,
@@ -143,13 +188,17 @@ def test_flat_run_fill_matches_pointer(n_stars: int, coordination: str, seed: in
 def test_simulate_swarm_dispatch_prefers_flat_at_p2() -> None:
     """simulate_swarm's dispatch (via _use_flat_fill): at p2 N the flat path fires and matches the pointer path under SWARM_NO_RUST_FLAT=1."""
     import os
-
     from dataclasses import fields
+
     from swarm import simulate_swarm
 
     params = SwarmParams(
-        n_stars=1024, policy="powered", coordination="lightspeed",
-        stepping="event", probe_speed_c=0.2, speed_cap_c=0.4,
+        n_stars=1024,
+        policy="powered",
+        coordination="lightspeed",
+        stepping="event",
+        probe_speed_c=0.2,
+        speed_cap_c=0.4,
     )
     # Default path (flat, since 1024 is p2).
     r_default = simulate_swarm(params, seed=17, record_steps=False)

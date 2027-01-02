@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.uq import (
     Fixed,
     Normal,
@@ -28,7 +27,7 @@ def test_legendre_nodes_integrate_polynomials_exactly():
     nodes, weights = _gauss_nodes_weights("legendre", m)
     assert sum(weights) == pytest.approx(1.0)  # probability measure
     for k in range(2 * m):
-        quad = sum(w * x**k for x, w in zip(nodes, weights))
+        quad = sum(w * x**k for x, w in zip(nodes, weights, strict=False))
         exact = 0.0 if k % 2 == 1 else 1.0 / (k + 1)
         assert quad == pytest.approx(exact, abs=1e-12)
 
@@ -48,7 +47,7 @@ def test_hermite_nodes_integrate_standard_normal_moments_exactly():
         return r
 
     for k in range(2 * m):
-        quad = sum(w * x**k for x, w in zip(nodes, weights))
+        quad = sum(w * x**k for x, w in zip(nodes, weights, strict=False))
         exact = 0.0 if k % 2 == 1 else double_factorial(k)
         assert quad == pytest.approx(exact, abs=1e-9)
 

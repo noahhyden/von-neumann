@@ -3,7 +3,6 @@
 from dataclasses import replace
 
 import pytest
-
 from mission import default_mission_scenario, run_mission
 from mission.run import _verify_mission_result
 

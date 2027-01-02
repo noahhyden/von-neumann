@@ -196,8 +196,8 @@ from closure_sim import load_factory, compute_closure, simulate, electronics_wal
 
 factory = load_factory("scenarios/lunar_regolith_seed.yaml")
 
-print(compute_closure(factory).closure_ratio)        # 0.97
-print(simulate(factory).time_to_target_days)         # days to hit the target
+print(compute_closure(factory).closure_ratio)  # 0.97
+print(simulate(factory).time_to_target_days)  # days to hit the target
 print(electronics_wall(factory).after.time_to_target_days)  # ...if chips were local
 ```
 

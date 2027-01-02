@@ -1,7 +1,6 @@
 """probe_sim.distributions: the honest distribution for every sourced number."""
 
 import pytest
-
 from probe_sim.distributions import (
     AU_DISTANCE_DIST,
     REPLICATED_MASS_FRACTION_DIST,
@@ -32,6 +31,7 @@ def test_deterministic_distributions_match_the_point_values():
 
 def test_solar_constant_dist_median_equals_the_point_value():
     from probe_sim.environment import SOLAR_CONSTANT_1AU_W_M2
+
     assert SOLAR_CONSTANT_1AU_DIST.quantile(0.5) == pytest.approx(SOLAR_CONSTANT_1AU_W_M2)
 
 

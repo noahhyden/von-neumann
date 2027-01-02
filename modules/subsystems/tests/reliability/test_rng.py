@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from subsystems.reliability.rng import next_uint64, next_uniform, seed_state
 
 _MASK64 = (1 << 64) - 1

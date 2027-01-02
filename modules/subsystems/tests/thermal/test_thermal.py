@@ -1,7 +1,6 @@
 """thermal validation: Stefan-Boltzmann sizing, the ISS anchor, T^4 leverage, distance."""
 
 import pytest
-
 from subsystems.thermal.thermal import (
     ISS_HEAT_REJECTION_PER_LOOP_KW,
     ISS_RADIATOR_ASSEMBLY_AREA_M2,
@@ -18,7 +17,7 @@ from subsystems.thermal.thermal import (
 
 
 def test_stefan_boltzmann_constant():
-    assert STEFAN_BOLTZMANN_W_M2_K4 == pytest.approx(5.670374419e-8)
+    assert pytest.approx(5.670374419e-8) == STEFAN_BOLTZMANN_W_M2_K4
 
 
 def test_flux_at_iss_temperature():
@@ -35,7 +34,7 @@ def test_flux_scales_as_t_fourth():
 
 def test_iss_assembly_area_reproduces_per_loop_capacity():
     # One ISS radiator assembly (8 panels of 3.33 x 2.64 m) = 70.3 m^2.
-    assert ISS_RADIATOR_ASSEMBLY_AREA_M2 == pytest.approx(70.33, rel=1e-3)
+    assert pytest.approx(70.33, rel=1e-3) == ISS_RADIATOR_ASSEMBLY_AREA_M2
     # Stefan-Boltzmann sizing for 35 kW at 275 K needs ~67.5 m^2, within ~4% of the real assembly that rejects ~35 kW per loop - a genuine flight anchor.
     area = radiator_area_m2(
         ISS_HEAT_REJECTION_PER_LOOP_KW * 1000.0, ISS_RADIATOR_TEMP_K, emissivity=0.8

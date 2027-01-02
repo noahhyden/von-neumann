@@ -5,12 +5,10 @@ from __future__ import annotations
 import time
 
 import numpy as np
-
-from swarm import models
-from vn_core.rng import seed_state
-from swarm.sim import _generate_galaxy
-
 import swarm_rust
+from swarm import models
+from swarm.sim import _generate_galaxy
+from vn_core.rng import seed_state
 
 
 def main() -> None:
@@ -29,12 +27,28 @@ def main() -> None:
 
     for i in range(100):  # warmup
         swarm_rust.nearest_unsettled_flat(
-            queries[i, 0], queries[i, 1], queries[i, 2], 1e7, False,
-            flat["xs_p"], flat["ys_p"], flat["zs_p"], sy_p, flat["star_perm"],
-            flat["axis"], flat["split"],
-            flat["bxmin"], flat["bxmax"], flat["bymin"], flat["bymax"],
-            flat["bzmin"], flat["bzmax"], flat["nuns"], flat["tsmax"],
-            excl, 0,
+            queries[i, 0],
+            queries[i, 1],
+            queries[i, 2],
+            1e7,
+            False,
+            flat["xs_p"],
+            flat["ys_p"],
+            flat["zs_p"],
+            sy_p,
+            flat["star_perm"],
+            flat["axis"],
+            flat["split"],
+            flat["bxmin"],
+            flat["bxmax"],
+            flat["bymin"],
+            flat["bymax"],
+            flat["bzmin"],
+            flat["bzmax"],
+            flat["nuns"],
+            flat["tsmax"],
+            excl,
+            0,
         )
 
     runs = []
@@ -42,12 +56,28 @@ def main() -> None:
         t0 = time.perf_counter()
         for i in range(n_q):
             swarm_rust.nearest_unsettled_flat(
-                queries[i, 0], queries[i, 1], queries[i, 2], 1e7, False,
-                flat["xs_p"], flat["ys_p"], flat["zs_p"], sy_p, flat["star_perm"],
-                flat["axis"], flat["split"],
-                flat["bxmin"], flat["bxmax"], flat["bymin"], flat["bymax"],
-                flat["bzmin"], flat["bzmax"], flat["nuns"], flat["tsmax"],
-                excl, 0,
+                queries[i, 0],
+                queries[i, 1],
+                queries[i, 2],
+                1e7,
+                False,
+                flat["xs_p"],
+                flat["ys_p"],
+                flat["zs_p"],
+                sy_p,
+                flat["star_perm"],
+                flat["axis"],
+                flat["split"],
+                flat["bxmin"],
+                flat["bxmax"],
+                flat["bymin"],
+                flat["bymax"],
+                flat["bzmin"],
+                flat["bzmax"],
+                flat["nuns"],
+                flat["tsmax"],
+                excl,
+                0,
             )
         runs.append(time.perf_counter() - t0)
     runs.sort()

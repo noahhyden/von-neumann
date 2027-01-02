@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from vn_runner.load import assert_clean_env, discover, load_spec, validate_tree
 from vn_runner.spec import BANNED_ENV
 
@@ -19,7 +18,9 @@ params:
 """
 
 
-def write(root: Path, module: str, name: str, text: str | None = None, stem: str | None = None) -> Path:
+def write(
+    root: Path, module: str, name: str, text: str | None = None, stem: str | None = None
+) -> Path:
     d = root / module / "runs"
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{stem or name}.yaml"
@@ -34,7 +35,12 @@ def test_good_spec_round_trips(tmp_path):
 
 
 def test_typo_key_rejected(tmp_path):
-    p = write(tmp_path, "swarm", "a-run", GOOD.format(name="a-run", module="swarm").replace("workers", "worker"))
+    p = write(
+        tmp_path,
+        "swarm",
+        "a-run",
+        GOOD.format(name="a-run", module="swarm").replace("workers", "worker"),
+    )
     with pytest.raises(ValueError, match="a-run.yaml") as e:
         load_spec(p)
     assert "worker" in str(e.value)

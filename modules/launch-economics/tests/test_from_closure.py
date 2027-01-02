@@ -2,7 +2,6 @@
 
 import pytest
 from closure_sim.models import Factory, Subsystem
-
 from launch_economics.from_closure import comparison_from_closure, vitamin_mass_for_build
 
 
@@ -13,7 +12,9 @@ def factory_with_closure(local_kg: float, vitamin_kg: float) -> Factory:
     ]
     if vitamin_kg > 0:
         subs.append(
-            Subsystem(name="chips", mass_kg=vitamin_kg, category="electronics", producible_locally=False)
+            Subsystem(
+                name="chips", mass_kg=vitamin_kg, category="electronics", producible_locally=False
+            )
         )
     return Factory(name="test", subsystems=subs)
 
@@ -56,9 +57,13 @@ def test_partial_closure_needs_vitamins():
 
 
 def test_higher_closure_gives_more_leverage():
-    kw = dict(target_installed_mass_kg=1_000_000.0, seed_mass_kg=10_000.0, cost_per_kg_usd=3_000.0)
-    low = comparison_from_closure(factory_with_closure(500.0, 500.0), **kw)   # C=0.5
-    high = comparison_from_closure(factory_with_closure(950.0, 50.0), **kw)   # C=0.95
+    kw = {
+        "target_installed_mass_kg": 1_000_000.0,
+        "seed_mass_kg": 10_000.0,
+        "cost_per_kg_usd": 3_000.0,
+    }
+    low = comparison_from_closure(factory_with_closure(500.0, 500.0), **kw)  # C=0.5
+    high = comparison_from_closure(factory_with_closure(950.0, 50.0), **kw)  # C=0.95
     assert high.mass_leverage > low.mass_leverage
     # And full closure beats both.
     full = comparison_from_closure(factory_with_closure(1000.0, 0.0), **kw)

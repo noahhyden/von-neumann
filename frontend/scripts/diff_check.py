@@ -1,4 +1,5 @@
 """Differential test, half 2 of 2: recompute gen-diff.mjs's random cases with the REAL closure-sim and assert the TS port agrees."""
+
 import json
 import math
 import sys
@@ -34,7 +35,8 @@ def approx(a, b, rel=1e-6, abs_=1e-6):
 
 
 def main() -> int:
-    cases = json.load(open(CASES))
+    with open(CASES) as fh:
+        cases = json.load(fh)
     failures = 0
     checked = 0
     for i, case in enumerate(cases):

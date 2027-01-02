@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 
 import pytest
-
 from vn_core.ode import solve
 from vn_core.ode.rk45 import _dopri_interpolate, _dopri_step
 
@@ -36,22 +35,27 @@ def test_dense_output_matches_analytic():
     grid = [i * 0.05 for i in range(1, 401)]  # up to t=20
     r = solve(_oscillator, [1.0, 0.0], (0.0, 20.0), t_eval=grid, rtol=1e-7, atol=1e-10)
     # r.t[0] is t0 (always prepended); the requested times follow.
-    for tv, state in zip(r.t[1:], r.y[1:]):
+    for tv, state in zip(r.t[1:], r.y[1:], strict=False):
         assert state[0] == pytest.approx(math.cos(tv), abs=1e-5)
 
 
 def test_dense_output_agrees_with_scipy_at_tolerance():
     """Cross-check the dense output against scipy's RK45. The two no longer agree to."""
-    np = pytest.importorskip("numpy")
+    pytest.importorskip("numpy")
     from scipy.integrate import solve_ivp
 
     grid = [i * 0.1 for i in range(1, 201)]
     mine = solve(_oscillator, [1.0, 0.0], (0.0, 20.0), t_eval=grid, rtol=1e-6, atol=1e-9)
     ref = solve_ivp(
-        lambda t, y: [y[1], -y[0]], (0.0, 20.0), [1.0, 0.0],
-        method="RK45", rtol=1e-6, atol=1e-9, t_eval=grid,
+        lambda t, y: [y[1], -y[0]],
+        (0.0, 20.0),
+        [1.0, 0.0],
+        method="RK45",
+        rtol=1e-6,
+        atol=1e-9,
+        t_eval=grid,
     )
-    for i, tv in enumerate(grid):
+    for i, _ in enumerate(grid):
         assert mine.y[i + 1][0] == pytest.approx(float(ref.y[0][i]), abs=1e-5)
 
 
@@ -80,7 +84,6 @@ def test_teval_none_records_every_accepted_step():
 def test_interpolant_endpoints():
     """theta=0 returns the step start; theta=1 returns the step's 5th-order endpoint."""
     y = [1.0, 2.0]
-    k1 = _exp  # unused; build a real step below
     f = _oscillator
     f0 = f(0.0, y)
     y_new, _err, stages, _ev = _dopri_step(f, 0.0, y, f0, 0.1, 2)
@@ -119,14 +122,19 @@ def test_pi_controller_keeps_rejection_rate_low():
 
 
 def test_pi_controller_accuracy_matches_scipy_on_van_der_pol():
-    np = pytest.importorskip("numpy")
+    pytest.importorskip("numpy")
     from scipy.integrate import solve_ivp
 
     grid = [i * 0.5 for i in range(1, 61)]
     mine = solve(_van_der_pol, [2.0, 0.0], (0.0, 30.0), t_eval=grid, rtol=1e-8, atol=1e-11)
     ref = solve_ivp(
         lambda t, y: [y[1], 5.0 * (1.0 - y[0] ** 2) * y[1] - y[0]],
-        (0.0, 30.0), [2.0, 0.0], method="RK45", rtol=1e-8, atol=1e-11, t_eval=grid,
+        (0.0, 30.0),
+        [2.0, 0.0],
+        method="RK45",
+        rtol=1e-8,
+        atol=1e-11,
+        t_eval=grid,
     )
     for i in range(len(grid)):
         assert mine.y[i + 1][0] == pytest.approx(float(ref.y[0][i]), abs=1e-4)

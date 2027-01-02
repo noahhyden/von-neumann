@@ -31,7 +31,7 @@ export interface Rung {
   analog: string;
   /** who is actually deciding at this rung. */
   who: string;
-  /** hex color for the legend + canvas cue (green→red as coordination degrades). */
+  /** design token for the legend + canvas cue (green→red as coordination degrades). */
   color: string;
   /** upper round-trip-latency bound of this rung, in SECONDS (Infinity for the top rung). */
   maxRoundTripSec: number;
@@ -39,11 +39,11 @@ export interface Rung {
 
 /** The staircase, ordered fastest→slowest, with round-trip latency bounds in seconds sourced in swarm/REFERENCES.md. */
 export const RUNGS: Rung[] = [
-  { key: "realtime",    index: 0, label: "Real-time closed-loop", analog: "LEO",           who: "central controller, in the loop", color: "#8cb395", maxRoundTripSec: 1 },
-  { key: "movewait",    index: 1, label: "Move-and-wait",         analog: "Earth–Moon",    who: "central, but degraded",           color: "#7fa9b5", maxRoundTripSec: 60 },
-  { key: "supervisory", index: 2, label: "Supervisory",           analog: "Mars",          who: "home sets goals; node executes",  color: "#c79a5b", maxRoundTripSec: 3600 },
-  { key: "dtn",         index: 3, label: "Delay-tolerant",        analog: "Saturn / 10+ AU", who: "node; network reconciles late", color: "#be8a5a", maxRoundTripSec: SEC_PER_YEAR },
-  { key: "independent", index: 4, label: "Independent colonies",  analog: "Proxima +",     who: "node only; priors set pre-launch", color: "#c68278", maxRoundTripSec: Infinity },
+  { key: "realtime",    index: 0, label: "Real-time closed-loop", analog: "LEO",           who: "central controller, in the loop", color: "laurel", maxRoundTripSec: 1 },
+  { key: "movewait",    index: 1, label: "Move-and-wait",         analog: "Earth–Moon",    who: "central, but degraded",           color: "ocean", maxRoundTripSec: 60 },
+  { key: "supervisory", index: 2, label: "Supervisory",           analog: "Mars",          who: "home sets goals; node executes",  color: "tile", maxRoundTripSec: 3600 },
+  { key: "dtn",         index: 3, label: "Delay-tolerant",        analog: "Saturn / 10+ AU", who: "node; network reconciles late", color: "granite", maxRoundTripSec: SEC_PER_YEAR },
+  { key: "independent", index: 4, label: "Independent colonies",  analog: "Proxima +",     who: "node only; priors set pre-launch", color: "falu", maxRoundTripSec: Infinity },
 ];
 
 /** Classify a round-trip latency (years) into its coordination rung. */

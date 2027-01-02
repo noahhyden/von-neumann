@@ -82,8 +82,7 @@ def qmc_mean(
         acc = 0.0
         for point in base:
             sample = {
-                names[d]: inputs[names[d]].quantile((point[d] + shift[d]) % 1.0)
-                for d in range(k)
+                names[d]: inputs[names[d]].quantile((point[d] + shift[d]) % 1.0) for d in range(k)
             }
             y = finding(sample)
             if math.isnan(y) or math.isinf(y):

@@ -3,11 +3,10 @@
 import math
 
 import pytest
-
 from subsystems.autonomy.autonomy import affordable_compute_at, autonomy_wall_au
 
-
 # ---------- (3) matches sqrt(S_1AU / D) ----------
+
 
 def test_wall_matches_closed_form():
     S = 1e14
@@ -18,6 +17,7 @@ def test_wall_matches_closed_form():
 
 # ---------- Supply exactly meets demand at d = d_wall ----------
 
+
 def test_supply_meets_demand_at_wall():
     S = 1e14
     D = 1e12
@@ -26,6 +26,7 @@ def test_supply_meets_demand_at_wall():
 
 
 # ---------- Absolute magnitude cancels: S and D can be rescaled together ----------
+
 
 @pytest.mark.parametrize("alpha", [0.001, 0.5, 1.0, 100.0, 1e9])
 def test_wall_invariant_under_joint_rescaling(alpha):
@@ -38,6 +39,7 @@ def test_wall_invariant_under_joint_rescaling(alpha):
 
 # ---------- Doubling demand shrinks the wall by sqrt(2) ----------
 
+
 def test_wall_scales_as_inverse_sqrt_demand():
     S = 1e14
     D = 1e12
@@ -48,6 +50,7 @@ def test_wall_scales_as_inverse_sqrt_demand():
 
 # ---------- Doubling supply extends the wall by sqrt(2) ----------
 
+
 def test_wall_scales_as_sqrt_supply():
     S = 1e14
     D = 1e12
@@ -57,6 +60,7 @@ def test_wall_scales_as_sqrt_supply():
 
 
 # ---------- Below wall, supply exceeds demand; above, it falls short ----------
+
 
 def test_supply_exceeds_demand_inside_wall():
     S = 1e14

@@ -18,7 +18,7 @@ from subsystems.reliability.mortality import (
     simulate,
     step,
 )
-from subsystems.reliability.rng import next_uniform, next_uint64, seed_state
+from subsystems.reliability.rng import next_uint64, next_uniform, seed_state
 
 __all__ = [
     # aurora

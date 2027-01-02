@@ -7,7 +7,6 @@ import pathlib
 import closure_sim
 import pytest
 from closure_sim.scenarios import load_factory
-
 from multi_probe import FleetParams, params_from_factory, simulate_fleet
 from multi_probe.fleet import (
     build_rate_kg_per_day,
@@ -52,7 +51,9 @@ def test_build_rate_is_machinery_limited_near_sun_energy_limited_far(params: Fle
     far = build_rate_kg_per_day(params, 30.0)
     assert far < params.local_build_rate_kg_per_day
     # Beyond the crossover the rate is the energy cap ∝ 1/d²: doubling distance quarters it.
-    assert build_rate_kg_per_day(params, 20.0) / build_rate_kg_per_day(params, 40.0) == pytest.approx(4.0, rel=1e-9)
+    assert build_rate_kg_per_day(params, 20.0) / build_rate_kg_per_day(
+        params, 40.0
+    ) == pytest.approx(4.0, rel=1e-9)
 
 
 def test_time_to_build_one_copy_is_local_over_rate(params: FleetParams) -> None:
@@ -88,7 +89,7 @@ def test_geometric_growth_near_sun(params: FleetParams) -> None:
     assert r.doubling_time_days == pytest.approx(expected_first_child_day, abs=2.0)
     # population is monotonic non-decreasing and actually grows past the seed count.
     pops = [s.population for s in r.steps]
-    assert all(b >= a for a, b in zip(pops, pops[1:]))
+    assert all(b >= a for a, b in zip(pops, pops[1:], strict=False))
     assert r.final_population > 1
 
 
@@ -102,7 +103,9 @@ def test_fleet_cap_is_respected(factory) -> None:
 def test_spatial_power_wall_far_from_sun(factory) -> None:
     # Start the fleet at 30 AU: sunlight is ~1/900 of Earth's and build rate collapses, so a probe barely (or never) copies within the run, far fewer than near the Sun.
     near = simulate_fleet(params_from_factory(factory, max_probes=256), duration_days=3650)
-    far = simulate_fleet(params_from_factory(factory, start_distance_au=30.0, max_probes=256), duration_days=3650)
+    far = simulate_fleet(
+        params_from_factory(factory, start_distance_au=30.0, max_probes=256), duration_days=3650
+    )
     assert far.final_population < near.final_population
     assert far.binding.power_limited is True
     assert near.binding.power_limited is False
@@ -125,8 +128,12 @@ def test_electronics_wall_caps_the_fleet_via_vitamin_pool(params: FleetParams, f
 
 def test_mass_balance_pool_conserved(params: FleetParams) -> None:
     r = simulate_fleet(params, duration_days=7300)
-    assert r.vitamins_consumed_kg + r.vitamins_remaining_kg == pytest.approx(params.vitamin_pool_kg, rel=1e-9)
-    assert r.vitamins_consumed_kg == pytest.approx(r.total_children * vitamins_per_child(params), rel=1e-9)
+    assert r.vitamins_consumed_kg + r.vitamins_remaining_kg == pytest.approx(
+        params.vitamin_pool_kg, rel=1e-9
+    )
+    assert r.vitamins_consumed_kg == pytest.approx(
+        r.total_children * vitamins_per_child(params), rel=1e-9
+    )
 
 
 def test_children_disperse_outward_and_clamp(factory) -> None:

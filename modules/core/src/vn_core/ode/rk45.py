@@ -55,7 +55,12 @@ def _dopri_interpolate(
     powers = (theta, theta * theta, theta * theta * theta, theta * theta * theta * theta)
     out = list(y)
     for s in range(7):
-        ws = _P[s][0] * powers[0] + _P[s][1] * powers[1] + _P[s][2] * powers[2] + _P[s][3] * powers[3]
+        ws = (
+            _P[s][0] * powers[0]
+            + _P[s][1] * powers[1]
+            + _P[s][2] * powers[2]
+            + _P[s][3] * powers[3]
+        )
         if ws == 0.0:  # stage 2 (index 1) has an all-zero P row - skip it.
             continue
         ks = stages[s]
@@ -145,7 +150,9 @@ def integrate_rk45(
         else:
             # Reject: shrink and retry from the same point with the pure proportional term (PI memory is not updated on a reject, per Hairer), floored at _MIN_FACTOR.
             rejected += 1
-            if h <= min_step:  # rejected while already floored: no smaller step exists, a true stall
+            if (
+                h <= min_step
+            ):  # rejected while already floored: no smaller step exists, a true stall
                 return ts, ys, accepted, rejected, f_evals, steps
             factor = max(_MIN_FACTOR, _SAFETY * err ** (-_PI_ALPHA))
             h = h * factor
@@ -167,10 +174,7 @@ def _dopri_step(
     k3 = f(t + C3 * h, y3)
     y4 = [y[i] + h * (A41 * k1[i] + A42 * k2[i] + A43 * k3[i]) for i in range(n)]
     k4 = f(t + C4 * h, y4)
-    y5s = [
-        y[i] + h * (A51 * k1[i] + A52 * k2[i] + A53 * k3[i] + A54 * k4[i])
-        for i in range(n)
-    ]
+    y5s = [y[i] + h * (A51 * k1[i] + A52 * k2[i] + A53 * k3[i] + A54 * k4[i]) for i in range(n)]
     k5 = f(t + C5 * h, y5s)
     y6 = [
         y[i] + h * (A61 * k1[i] + A62 * k2[i] + A63 * k3[i] + A64 * k4[i] + A65 * k5[i])

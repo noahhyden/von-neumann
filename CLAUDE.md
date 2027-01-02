@@ -1,7 +1,7 @@
 # von-neumann - operating rules
 
 A modular, physics-heavy exploration of self-replicating space manufacturing. This
-file is binding for all work in this repo. Read it before changing anything.
+file holds only what is specific to this project; the root [`CLAUDE.md`](../../CLAUDE.md) covers the rest.
 
 The work fails quietly: it is processes inside processes, many interacting parts,
 and real-world noise. A single unsourced number or unvalidated step compounds into
@@ -83,7 +83,7 @@ This is physics-heavy. Grounding is not optional.
 
 ---
 
-## 4. Module hygiene (monorepo)
+## 4. Module hygiene
 
 - **One module = one directory** with its own README, dependencies, tests, and
   `REFERENCES.md`. Independently runnable.
@@ -116,46 +116,17 @@ This is physics-heavy. Grounding is not optional.
 
 - Python 3.12, typed (pydantic v2 / dataclasses), minimal dependencies.
 - `uv` for environments; `pytest` with real assertions.
-- **Typography: no em-dash (U+2014) and no emoji, anywhere in the repo.** Use a
-  plain ASCII hyphen `-` in place of any em-dash. This is binding for code,
-  comments, Markdown, `REFERENCES.md`, and every UI string on the public frontend
-  alike - it keeps text portable, diff-clean, and free of decorative noise in a
-  project whose output is meant to be read as research. Math and astronomy symbols
-  (Greek letters, `≈`, `≫`, `²`, `☉`, arrows) are not emoji and are fine where they
-  carry meaning.
-- **Git:** commit or push only when asked. The repo is **public** at
-  `noahhyden/von-neumann`. **Never push anywhere else**.
+- Math and astronomy symbols (Greek letters, `≈`, `≫`, `²`, arrows) are fine where they carry meaning; the sun
+  sign is a dingbat to the root typography guard, so write `M_sun`.
 - New numbers in a change → update that module's `REFERENCES.md` in the same change.
-- **Explanation in code is capped at ONE line.** A module, class or function gets a
-  one-line docstring or none, and a run of standalone comments is one line.
-  `make lint-rules` enforces it at zero over tracked
-  `.py/.ts/.tsx/.mjs/.rs/.sh/.yml/.yaml/.toml`; a run carrying a pragma (`noqa`,
-  `type: ignore`, `eslint-disable`) and a generated file are exempt. What the cap
-  evicts does not get deleted: the *why* goes to the module README, the *number, its
-  source and its basis* to `REFERENCES.md`, and a *trap for the next agent* to an
-  `AGENTS.d/` rule. Markdown is never scanned, so prose has room - always-loaded code
-  context does not. Moving bloat from a comment into a README is not a win: cut it.
-- **Adding an agent rule? Add a FILE, never edit `AGENTS.md`.** Every `AGENTS.md` is
-  generated from the `AGENTS.d/` beside it and is gitignored. Write
-  `<dir>/AGENTS.d/NNN-<slug>.md` - a `## heading` plus ONE body line of at most 255
-  characters, `NNN` a sort key seeded in steps of 10 - then run `make agents`. One
-  file per rule means two branches adding rules never conflict. Any directory may
-  hold an `AGENTS.d/`; put the rule at the shallowest directory that contains
-  everything it governs, and reference a rule by its **heading**, never its number.
-- **Delegation is one level deep, and never to Opus.** An orchestrating session may
-  spawn agents; **a spawned agent may not spawn anything.** It has no `Agent` tool and
-  does the work itself. Every spawned agent is explicitly `model: "sonnet"` or
-  `model: "haiku"` - Opus is for the orchestrating session only, and a `fork` inherits
-  the parent model, so a fork is never delegated work. The failure this prevents is
-  real: four agents sent to purge comments here quietly spawned seven more, and the
-  fan-out is invisible from the orchestrator until the bill arrives. Use the
-  `slice-worker` agent (`.claude/agents/slice-worker.md`), which has no `Agent` tool at
-  all, rather than trusting a prompt instruction to hold.
+- **Where an explanation goes** when it does not fit a one-line comment: the *why* to the module README, the
+  *number, its source and its basis* to `REFERENCES.md`, a *trap for the next agent* to an `AGENTS.d/` rule.
 - **Compute hardware is inventoried in [`docs/HARDWARE.md`](docs/HARDWARE.md).** Consult
   it whenever you reason about run time, parallelism, or what a machine can handle, and
   update it when the hardware stack changes (new machine, GPU, cloud ensemble). It is a
   wall-clock aid only: the folds are deterministic (§7), so hardware never changes a
   result - which is exactly why the specs live in one shared place, not baked into code.
+- **Papers:** every commit that touches `papers/<slug>/` becomes a published version of that paper.
 
 ---
 

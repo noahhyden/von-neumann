@@ -2,25 +2,32 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 from vn_runner import load, run
 from vn_runner.spec import Backends, RunSpec, Runtime
 
 
 def mk(**rt):
-    return RunSpec(name="fake", module="mod", entry="fakemod:go", description="d",
-                   runtime=Runtime(**rt), params={"n": 3})
+    return RunSpec(
+        name="fake",
+        module="mod",
+        entry="fakemod:go",
+        description="d",
+        runtime=Runtime(**rt),
+        params={"n": 3},
+    )
 
 
 @pytest.fixture
 def calls(monkeypatch, tmp_path):
     class L(list):
         pass
+
     out = L()
 
     def fake_run(argv, cwd, env):
         out.append(SimpleNamespace(argv=argv, cwd=cwd, env=env))
         return SimpleNamespace(returncode=fake_run.rc)
+
     fake_run.rc = 0
     monkeypatch.setattr(run.subprocess, "run", fake_run)
     monkeypatch.setattr(load, "assert_clean_env", lambda: None)
@@ -75,8 +82,16 @@ def test_execute_really_spawns_child_in_module_dir(tmp_path, monkeypatch):
 def test_default_backends_set_no_switches(calls, tmp_path):
     run.execute(mk(), tmp_path, None)
     env = calls[0].env
-    assert not any(k in env for k in ("SWARM_NO_RUST", "SWARM_NO_RUST_FILL",
-                                      "SWARM_NO_RUST_FLAT", "SWARM_NO_NJIT", "SWARM_WORKERS"))
+    assert not any(
+        k in env
+        for k in (
+            "SWARM_NO_RUST",
+            "SWARM_NO_RUST_FILL",
+            "SWARM_NO_RUST_FLAT",
+            "SWARM_NO_NJIT",
+            "SWARM_WORKERS",
+        )
+    )
 
 
 def test_rust_off_sets_all_three_and_njit_stays_on(calls, tmp_path):
@@ -102,6 +117,7 @@ def test_returncode_propagates(calls, tmp_path, rc):
 def test_launch_failure_names_spec(monkeypatch, tmp_path, capsys):
     def boom(*a, **k):
         raise FileNotFoundError("uv")
+
     monkeypatch.setattr(run.subprocess, "run", boom)
     monkeypatch.setattr(load, "assert_clean_env", lambda: None)
     assert run.execute(mk(), tmp_path, None) == 1
@@ -111,6 +127,7 @@ def test_launch_failure_names_spec(monkeypatch, tmp_path, capsys):
 def test_dirty_env_refuses_before_spawning(calls, monkeypatch, tmp_path):
     def bad():
         raise RuntimeError("SWARM_WORKERS set")
+
     monkeypatch.setattr(load, "assert_clean_env", bad)
     with pytest.raises(RuntimeError):
         run.execute(mk(), tmp_path, None)

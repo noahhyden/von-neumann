@@ -6,8 +6,6 @@ from vn_core.uq import Distribution, Fixed, LogUniform, Uniform
 
 from power_budget.physics import (
     BOLTZMANN_J_PER_K,
-    BRAIN_COMPUTE_FLOPS_ESTIMATE,
-    HUMAN_BRAIN_POWER_W,
 )
 
 # Definitional / exact.

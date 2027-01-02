@@ -2,7 +2,6 @@
 
 import pytest
 from closure_sim.models import Factory, ReplicationParams, Subsystem
-
 from probe_sim.environment import SolarArray
 from probe_sim.range import is_viable_at, operational_range
 

@@ -2,8 +2,6 @@
 
 import math
 
-import pytest
-
 from subsystems.autonomy.autonomy import (
     HONEYBEE_BRAIN_FLOPS,
     MOUSE_BRAIN_FLOPS,
@@ -31,7 +29,9 @@ def test_engineering_op_rate_stays_uniform():
 def test_point_values_sit_inside_their_bands():
     assert HONEYBEE_BRAIN_FLOPS_DIST.low < HONEYBEE_BRAIN_FLOPS < HONEYBEE_BRAIN_FLOPS_DIST.high
     assert MOUSE_BRAIN_FLOPS_DIST.low < MOUSE_BRAIN_FLOPS < MOUSE_BRAIN_FLOPS_DIST.high
-    assert SELF_DRIVING_OPS_PER_S_DIST.low < SELF_DRIVING_OPS_PER_S < SELF_DRIVING_OPS_PER_S_DIST.high
+    assert (
+        SELF_DRIVING_OPS_PER_S_DIST.low < SELF_DRIVING_OPS_PER_S < SELF_DRIVING_OPS_PER_S_DIST.high
+    )
 
 
 def test_autonomy_band_ordering_survives_uq():

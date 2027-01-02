@@ -1,11 +1,10 @@
 """Postcondition invariants for assembly (issue #48, phase B)."""
 
 import pytest
-
 from subsystems.assembly.rate import BuildRateBand, build_rate_band
 
-
 # --- [inv:as-band] low > 0, low <= anchor <= high ---
+
 
 def test_inv_as_band_positive():
     band = build_rate_band()

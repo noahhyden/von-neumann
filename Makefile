@@ -11,7 +11,7 @@ WORKERS ?=
 NAME ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help test test-py test-frontend frontend run runs ps papers list affected lint-rules agents modules-readme constants
+.PHONY: help test test-py test-frontend frontend run runs ps papers list affected modules-readme constants
 
 help:
 	@echo "von-neumann dev-suite"
@@ -26,8 +26,6 @@ help:
 	@echo "  make runs              list every committed run spec"
 	@echo "  make ps                show live runs and their progress"
 	@echo "  make papers            generate + typography-check the papers"
-	@echo "  make lint-rules        one-line comments + AGENTS.d rule cap"
-	@echo "  make agents            regenerate every AGENTS.md from its AGENTS.d/"
 	@echo "  make modules-readme    regenerate the modules/README.md inventory table"
 	@echo "  make constants         regenerate constants.py and constants.ts from constants.toml"
 	@echo "  make list             list the discovered python modules"
@@ -91,16 +89,8 @@ ps:
 papers:
 	@cd papers && npm run check
 
-# Guards: comments are one line, an AGENTS.d rule is one line of 255.
-lint-rules:
-	@python3 .github/scripts/check_one_line_comments.py
-	@python3 .github/scripts/check_agents_rule_length.py
-
-agents:
-	@python3 .github/scripts/gen_agents_md.py --write
-
 modules-readme:
-	@python3 .github/scripts/gen_modules_readme.py --write
+	@python3 scripts/gen_modules_readme.py --write
 
 constants:
-	@python3 .github/scripts/gen_constants.py --write
+	@python3 scripts/gen_constants.py --write

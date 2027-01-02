@@ -12,7 +12,9 @@ SCENARIO = str(ROOT / "scenarios" / "lunar_regolith_seed.yaml")
 def run(*args):
     return subprocess.run(
         [sys.executable, "-m", "closure_sim.cli", *args],
-        capture_output=True, text=True, cwd=ROOT,
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
     )
 
 

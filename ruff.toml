@@ -1,0 +1,6 @@
+extend = "../../pyproject.toml"
+target-version = "py312"
+
+[lint]
+# E741: single-letter physics symbols such as l and I keep the code matching the cited formulas.
+ignore = ["E501", "E741"]

@@ -10,12 +10,9 @@ from subsystems.isru.closure import (
 )
 from subsystems.isru.energy import (
     CLOSURE_SIM_IRON_KWH_PER_KG,
-    METAL_MOE_GLOBAL_SCALE_KWH_PER_KG,
-    METAL_MOE_PRACTICAL_KWH_PER_KG,
     METAL_MOE_THEORETICAL_MIN_KWH_PER_KG,
     OXYGEN_FULL_CHAIN_KWH_PER_KG,
     OXYGEN_FULL_CHAIN_UNCERTAINTY_KWH_PER_KG,
-    WATER_ICE_LOX_KWH_PER_KG,
 )
 
 # The strongest single number in the repo: source-provided Normal.
